@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Arxiv261200880.isLeximin_iff_idxOf",
+    "Arxiv261200880.maximal_reduction_optimal",
+    "Arxiv261200880.pi_clonePlus",
+    "Arxiv261200880.pi_cloneMinus",
+    "Arxiv261200880.pi_ge_of_separated_chords",
+    "Arxiv261200880.eventually_polynomial_countLeximinWithPI",
+    "Arxiv261200880.countLeximinWithPI_one",
+    "Arxiv261200880.countLeximinWithPI_two_binomial",
+    "Arxiv261200880.countLeximinWithPI_two_small",
+    "Arxiv261200880.arxiv_2612_00880",
+    "Arxiv261200880.countLeximinWithPI_two_mul_three",
+    "Arxiv261200880.countLeximinWithPI_two_genfun"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

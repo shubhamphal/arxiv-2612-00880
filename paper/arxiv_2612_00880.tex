@@ -1,0 +1,1431 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\PI}{\mathrm{PI}}
+\newcommand{\PItpl}{\mathrm{PI}_{\mathrm{tpl}}}
+\newcommand{\Infl}{\mathrm{Infl}}
+\newcommand{\cnt}{\mathrm{cnt}}
+\newcommand{\flex}{\mathrm{flex}}
+\newcommand{\blk}{\mathrm{blk}}
+\newcommand{\lex}{\mathrm{lex}}
+\newcommand{\base}{\mathrm{base}}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Ternary-Signed Block Factorization of Double Occurrence Words]{Ternary-Signed Block Factorization and Exact Enumeration of Double Occurrence Words by Pattern Recurrence Index}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05A15, 68R15; Secondary 05A05, 05A19, 92D20}
+\keywords{Double occurrence words, pattern recurrence index, repeat and return patterns, ternary-signed block factorization, polynomial enumeration, rational generating functions, DNA rearrangement}
+
+\begin{document}
+
+\begin{abstract}
+A \emph{double occurrence word} (DOW) of size $n$ is a word of length $2n$ over an
+$n$-element alphabet in which every symbol appears exactly twice; a DOW over
+$\{1, \dots, n\}$ is \emph{leximin} if it is lexicographically least in its
+symbol-relabeling equivalence class. A single \emph{repeat} (respectively, \emph{return})
+reduction deletes the two occurrences of a nonempty factor $p$ in a decomposition
+$w = u p v p z$ (respectively, $w = u p v p^R z$) and concatenates the remaining factors
+to form $u v z$. The \emph{pattern recurrence index} $\PI(w)$ is the minimum number of
+reductions needed to transform $w$ into the empty word $\varepsilon$, and $a_{n, r}$
+denotes the number of leximin DOWs of size $n$ satisfying $\PI(w) = r$.
+
+We prove the enumerative conjecture of Tristan Cohen-Rider, Manda Riehl, and Kaelin Wang
+Hu (2026, Conjecture~6.1): for every integer $n \ge 3$,
+\[
+  a_{n, 2} = \frac{7}{3} n^3 - 6 n^2 - \frac{7}{3} n + 10,
+\]
+with initial values $a_{0, 2} = a_{1, 2} = 0$, $a_{2, 2} = 1$, and exact rational
+ordinary generating function
+\[
+  \sum_{n \ge 0} a_{n, 2} x^n = x^2 + \frac{2 x^3 (6 + 3 x - 2 x^2)}{(1 - x)^4}.
+\]
+More generally, resolving the fixed-index enumeration problem posed in Section~7 of
+Cohen-Rider, Riehl, and Wang Hu (2026), we prove that for every fixed integer $r \ge 1$
+there exists a unique polynomial $P_r \in \Q[x]$ such that $a_{n, r} = P_r(n)$ for all
+integers $n \ge 3r - 1$; moreover, $P_r$ has exact degree $\deg P_r = 3r - 3$ and
+strictly positive leading coefficient satisfying
+$[x^{3r - 3}] P_r \ge 2^{r - 1} / (3r - 3)!$.
+
+Our proof constructs a canonical \emph{bond-free ternary-signed block factorization}
+placing the leximin DOWs of every size $n \ge 1$ in bijection with triples
+$(S, \sigma, \ell)$ consisting of a leximin skeleton $S$ of size $k \in \{1, \dots, n\}$,
+a bond-free orientation $\sigma \in \{0, +, -\}^k$, and a block-length tuple
+$\ell \in \Z_{\ge 1}^k$ summing to $n$ with $\ell_a = 1$ when $\sigma_a = 0$ and
+$\ell_a \ge 2$ when $\sigma_a \in \{+, -\}$. An oriented twin-cloning invariance theorem
+shows that $\PI(w)$ depends only on $(S, \sigma)$, a two-seam boundary injection yields
+the sharp size bound $k \le 3r - 2$ whenever $\PI = r$, an explicit $(3r - 2)$-block
+separated-chord family proves the matching degree lower bound $3r - 3$ for all $r \ge 1$,
+and a complete boundary-separation classification identifies the $19 = 3 + 10 + 6$
+skeletons and $275 = 19 + 120 + 136$ bond-free ternary-signed templates of pattern
+recurrence index~$2$. All results and proofs have been formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Double occurrence words---finite words in which every symbol occurring in the word appears
+precisely twice---arise across combinatorics on words, topological graph theory and Gauss
+codes, and mathematical models of programmed genome rearrangement in ciliates such as
+\emph{Oxytricha trifallax}~\cite{BKC+16,CBG+14,CFJ+20,JNS17,JSKM20}. During macronuclear
+development in \emph{Oxytricha trifallax}, matching pointer sequences flanking
+macronuclear-destined DNA segments occur in pairs along the scrambled micronuclear
+chromosome and are naturally encoded by double occurrence words, in which contiguous
+\emph{repeat} patterns $u p v p z$ and \emph{return} patterns $u p v p^R z$ model the
+predominant rearrangement motifs~\cite{BKC+16,CBG+14}.
+
+Complementing the simultaneous-removal nesting index of Arredondo~\cite{Arr14}, and
+following Jonoska, Nabergall, and Saito~\cite{JNS17}, Nabergall~\cite{Nab17}, and
+Cohen-Rider, Riehl, and Wang Hu~\cite{CRWH26}, a \emph{reduction} of a double occurrence
+word $w$ deletes the two blocks of a nonempty repeat pattern ($u p v p z \to u v z$) or
+return pattern ($u p v p^R z \to u v z$), preserving the double occurrence property. The
+\emph{pattern recurrence index} $\PI(w)$ is the minimum number of reductions required to
+reduce $w$ to the empty word $\varepsilon$. Because $\PI(w)$ is invariant under arbitrary
+bijective relabelings of the alphabet, each relabeling orbit is represented canonically by
+its lexicographically least word over $\{1, \dots, n\}$, called a \emph{leximin} double
+occurrence word of size~$n$~\cite{CRWH26,CFJ+20,FGFS23}. There are
+$(2n)! / (2^n n!) = (2n - 1)!!$ leximin DOWs of size~$n$, and for each $r \ge 0$ we write
+$a_{n, r}$ for the number of leximin DOWs $w$ of size~$n$ with $\PI(w) = r$.
+
+In~\cite[Theorem~3.3]{CRWH26}, Cohen-Rider, Riehl, and Wang Hu proved that every DOW
+admits an optimal reduction sequence consisting exclusively of maximal reductions,
+enabling exhaustive computation of $a_{n, r}$ for $2 \le n \le 9$ and statistical sampling
+for larger sizes. (The distinct probabilistic question raised
+in~\cite[Sections~5.2 and~7]{CRWH26} on the large-$n$ concentration and asymptotic mean of
+$\PI(W_n) / n$ for a uniformly random size-$n$ DOW $W_n$ was studied independently by
+He~\cite{He26}, who treated only the typical regime $\PI(W_n) = (1 - o(1)) n$ and did not
+consider fixed-index enumeration.) In the structured regime of fixed pattern recurrence
+index, one has $a_{1, 1} = 1$ and $a_{n, 1} = 2$ for all $n \ge 2$ (realized by
+$1 2 \cdots n 1 2 \cdots n$ and $1 2 \cdots n n \cdots 2 1$). Observing the exact values
+\[
+  (a_{n, 2})_{n = 2}^{9} = (1, 12, 54, 140, 284, 500, 802, 1204),
+\]
+Cohen-Rider, Riehl, and Wang Hu formulated the following conjecture
+in~\cite[Conjecture~6.1, eq.~(2)]{CRWH26} (verified there computationally for
+$3 \le n \le 20$), noting that distinct insertions of repeat or return words into
+index-$1$ words can yield relabeling-equivalent DOWs (cf.~Cruz, Ferrari, Jonoska,
+Nabergall, and Saito~\cite{CFJ+20}), and asked in~\cite[Section~7]{CRWH26} whether this
+cubic formula can be proved by characterizing equivalent insertions and whether analogous
+expressions exist for larger fixed pattern recurrence indices~$r$.
+
+\begin{conjecture}[{Cohen-Rider, Riehl, and Wang Hu~\cite[Conjecture~6.1]{CRWH26}}]\label{conj:crwh}
+For every integer $n \ge 3$, the number of leximin double occurrence words of size $n$
+with pattern recurrence index~$2$ is
+\[
+  a_{n, 2} = \frac{7}{3} n^3 - 6 n^2 - \frac{7}{3} n + 10.
+\]
+\end{conjecture}
+
+\subsection{Main results}\label{subsec:main}
+
+Direct inclusion-exclusion over all pairs of insertions into index-$1$ words is
+complicated by multi-way collisions in which a single size-$n$ word admits two, three, or
+four distinct reductions to index-$1$ words of varying sizes and types. Instead of
+tracking colliding insertions at arbitrary size~$n$, we construct an intrinsic normal form
+for \emph{all} leximin DOWs that separates combinatorial pattern structure from block
+lengths canonically.
+
+In any leximin DOW $w$ of size~$n$, two consecutive symbols $a$ and $a + 1$ form an
+\emph{oriented bond} if their first occurrences are adjacent in $w$ and their second
+occurrences are also adjacent in $w$, either in forward order $a, a + 1$ (co-oriented) or
+in reverse order $a + 1, a$ (anti-oriented). Contracting maximal bonded runs decomposes
+$w$ into $k \in \{1, \dots, n\}$ blocks of lengths $\ell_1, \dots, \ell_k \ge 1$ summing
+to~$n$, governed by a size-$k$ leximin \emph{skeleton} $S$ and a \emph{ternary sign
+vector} $\sigma \in \{0, +, -\}^k$ recording whether each block is a singleton
+($\sigma_a = 0$, $\ell_a = 1$, simultaneously compatible with forward and reverse
+adjacency), a co-oriented block of length $\ell_a \ge 2$ ($\sigma_a = +$), or an
+anti-oriented block of length $\ell_a \ge 2$ ($\sigma_a = -$). Our first main result
+proves that this decomposition is a global bijection and that $\PI(w)$ is independent of
+the flexible block lengths $\ell_a \ge 2$.
+
+\begin{theorem}[Unique bond-free ternary-signed factorization and scale invariance]\label{thm:factor}
+For every integer $n \ge 1$, oriented block inflation
+$(S, \sigma, \ell) \mapsto \Infl(S, \sigma, \ell)$ defines a bijection between:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item triples $(S, \sigma, \ell)$ where $1 \le k \le n$, $(S, \sigma)$ is a bond-free
+    ternary-signed leximin template of size~$k$ \textup{(}Definition~\textup{\ref{def:bondfree})},
+    and $\ell = (\ell_0, \dots, \ell_{k - 1}) \in \Z_{\ge 1}^k$ satisfies
+    $\sum_{a = 0}^{k - 1} \ell_a = n$, $\ell_a = 1$ whenever $\sigma_a = 0$, and
+    $\ell_a \ge 2$ whenever $\sigma_a \in \{+, -\}$; and
+  \item the set $\mathcal{L}_n$ of all leximin double occurrence words of size~$n$.
+\end{enumerate}
+Moreover, for every ternary-signed DOW $(S, \sigma)$ and every admissible length vector
+$\ell$,
+\[
+  \PI\bigl(\Infl(S, \sigma, \ell)\bigr) = \PItpl(S, \sigma)
+    := \PI\bigl(\Infl(S, \sigma, \ell^{\base}(\sigma))\bigr),
+\]
+where $\ell^{\base}_a(\sigma) = 1$ for $\sigma_a = 0$ and $\ell^{\base}_a(\sigma) = 2$ for
+$\sigma_a \in \{+, -\}$, formalized as the bijection
+\leandecl{leximin\_factorization\_equiv}{3784} together with the two scale-invariance
+identities \leandecl{patternRecurrenceIndex\_inflate}{4011} and also
+\leandecl{patternRecurrenceIndex\_inflateFin}{4070}.
+\end{theorem}
+
+The \emph{ternary} alphabet $\{0, +, -\}$ (rather than a binary alphabet $\{+, -\}$) is
+essential: a singleton block of length~$1$ carries no intrinsic orientation and can
+participate in both repeat and return patterns as well as form either co-oriented or
+anti-oriented bonds with its neighbors, whereas every block of length $\ell_a \ge 2$ has a
+rigid orientation $\sigma_a \in \{+, -\}$ and behaves identically to a block of length~$2$
+under arbitrary reductions.
+
+Our second main result establishes a sharp upper bound on the skeleton size of bond-free
+templates of fixed index~$r$ and resolves the fixed-index enumeration problem
+of~\cite[Section~7]{CRWH26} for every $r \ge 1$. Write $c^{(r)}_{k, m}$ for the number of
+bond-free ternary-signed leximin templates $(S, \sigma)$ of size~$k$ with
+$\PItpl(S, \sigma) = r$ and $m = |\{a \in \{0, \dots, k - 1\} : \sigma_a \ne 0\}|$
+flexible blocks.
+
+\begin{theorem}[Sharp skeleton bound and universal eventual polynomiality]\label{thm:poly}
+Let $r \ge 1$ be an integer.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item \emph{Sharp skeleton size bound} \textup{(}\leandecl{template\_size\_le}{4423}\textup{).}
+    Every bond-free ternary-signed leximin template $(S, \sigma)$ of size~$k$ with
+    $\PItpl(S, \sigma) = r$ satisfies $1 \le k \le 3r - 2$.
+  \item \emph{Exact master binomial formula}
+    \textup{(}\leandecl{countLeximinWithPI\_eq\_sum}{5161}\textup{).} For every integer
+    $n \ge 0$,
+    \[
+      a_{n, r} = \sum_{k = 1}^{3r - 2} \left( c^{(r)}_{k, 0}\,\mathbf{1}_{n = k}
+        + \sum_{m = 1}^{k} c^{(r)}_{k, m}\,\mathbf{1}_{n \ge k + 1}
+          \binom{n - k - 1}{m - 1} \right),
+    \]
+    with the standard convention $\binom{M}{d} = 0$ for $0 \le M < d$.
+  \item \emph{Sharp degree-$(3r - 3)$ eventual polynomiality.} Define the rational
+    polynomial
+    \[
+      P_r(x) = \sum_{k = 1}^{3r - 2} \sum_{m = 1}^{k}
+        \frac{c^{(r)}_{k, m}}{(m - 1)!} \prod_{i = 0}^{m - 2} (x - k - 1 - i) \in \Q[x].
+    \]
+    Then $a_{n, r} = P_r(n)$ for all $n \ge 3r - 1$
+    \textup{(}\leandecl{countLeximinWithPI\_eq\_piPoly}{5396}\textup{)}, and $P_r$ is the
+    unique polynomial in $\Q[x]$ with this property. Moreover, the top-degree count obeys
+    $c^{(r)}_{3r - 2, 3r - 2} \ge 2^{r - 1}$
+    \textup{(}\leandecl{two\_pow\_le\_top\_templateCount}{5941}\textup{)}, so $P_r$ has
+    exact degree $\deg P_r = 3r - 3$ and strictly positive leading coefficient
+    \[
+      [x^{3r - 3}] P_r = \frac{c^{(r)}_{3r - 2, 3r - 2}}{(3r - 3)!}
+        \ge \frac{2^{r - 1}}{(3r - 3)!} > 0
+    \]
+    \textup{(}\leandecl{eventually\_polynomial\_countLeximinWithPI}{6044}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+A notable feature of Theorem~\ref{thm:poly}(3) is that the polynomial identity
+$a_{n, r} = P_r(n)$ holds already for $n \ge 3r - 1$, rather than only above the threshold
+$n \ge 6r - 4$ at which all templates of size $k \le 3r - 2$ and flexibility $m \le k$
+contribute positively. Indeed, when $k + 1 \le n < k + m$, the integer $M = n - k - 1$
+satisfies $0 \le M < m - 1$, so $\binom{M}{m - 1} = 0$ agrees with the falling-factorial
+polynomial $\frac{1}{(m - 1)!} \prod_{i = 0}^{m - 2} (M - i) = 0$. Deviations
+$a_{n, r} - P_r(n)$ can occur only for $n \le 3r - 2$, from rigid templates ($m = 0$) at
+$n = k$ and from evaluating the falling factorial at negative integers $n - k - 1 < 0$.
+
+For $r = 1$, Theorem~\ref{thm:poly} gives $c^{(1)}_{1, 0} = 1$ and $c^{(1)}_{1, 1} = 2$,
+hence $P_1(x) = 2$ of degree~$0$ for all $n \ge 2$, with $a_{1, 1} = 1$. For $r = 2$,
+Theorem~\ref{thm:poly}(1) restricts every bond-free index-$2$ template to size
+$k \in \{2, 3, 4\}$. In Section~\ref{sec:two} we classify all such templates explicitly,
+proving Conjecture~\ref{conj:crwh} and computing the ordinary generating function.
+
+\begin{theorem}[Resolution of Conjecture~\ref{conj:crwh} and generating function for $a_{n, 2}$]\label{thm:two}
+There are exactly $19$ leximin skeletons \textup{(}$3$ of size~$2$, $10$ of size~$3$, and
+$6$ of size~$4$\textup{)} supporting at least one bond-free ternary-signed template of
+pattern recurrence index~$2$, and exactly $275 = 19 + 120 + 136$ such templates in total,
+with bivariate counts $(c^{(2)}_{k, m})$ listed in Table~\textup{\ref{tab:templates}}.
+Consequently:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item For every integer $n \ge 3$,
+    \[
+      a_{n, 2} = \frac{7}{3} n^3 - 6 n^2 - \frac{7}{3} n + 10
+        = \frac{7 n^3 - 18 n^2 - 7 n + 30}{3},
+    \]
+    whereas $a_{0, 2} = 0$, $a_{1, 2} = 0$, and $a_{2, 2} = 1$. Equivalently,
+    $3 a_{n, 2} + 18 n^2 + 7 n = 7 n^3 + 30$ for all $n \ge 3$, and
+    $P_2(x) = \frac{7}{3} x^3 - 6 x^2 - \frac{7}{3} x + 10$; see
+    \leandecl{countLeximinWithPI\_two\_binomial}{7454}, the initial values
+    \leandecl{countLeximinWithPI\_two\_small}{7495}, the main theorem
+    \leandecl{arxiv\_2612\_00880}{7502}, the polynomial identity
+    \leandecl{piPoly\_two\_eq}{7540}, and
+    \leandecl{countLeximinWithPI\_two\_mul\_three}{7532}.
+  \item The ordinary generating function of $(a_{n, 2})_{n \ge 0}$ is the rational
+    function
+    \[
+      \sum_{n \ge 0} a_{n, 2} x^n
+        = x^2 + \frac{2 x^3 (6 + 3 x - 2 x^2)}{(1 - x)^4}
+    \]
+    as a formal power series in $\Q[[x]]$ and analytically for $|x| < 1$, via the exact
+    finite partial-sum identity of Proposition~\textup{\ref{prop:genfun}} for every
+    $x \in \Q \setminus \{1\}$ and every truncation order $N \ge 3$, proved as
+    \leandecl{countLeximinWithPI\_two\_genfun}{7565}.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact bivariate counts $c^{(2)}_{k, m}$ of bond-free ternary-signed leximin
+templates of pattern recurrence index $2$ by skeleton size $k$ and flexibility $m$.}
+\label{tab:templates}
+\begin{tabular}{rrrrrrr}
+\toprule
+$k$ & $m = 0$ & $m = 1$ & $m = 2$ & $m = 3$ & $m = 4$ & Row sum \\
+\midrule
+$2$ & $1$ & $8$ & $10$ & $0$ & $0$ & $19$ \\
+$3$ & $4$ & $32$ & $56$ & $28$ & $0$ & $120$ \\
+$4$ & $4$ & $24$ & $50$ & $44$ & $14$ & $136$ \\
+\midrule
+Total & $9$ & $64$ & $116$ & $72$ & $14$ & $275$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:two} explains both the leading coefficient $7/3$ and the sub-threshold
+behavior at $n \in \{2, 3, 4\}$. A naive count of four orientation choices (repeat or
+return outer word, repeat or return inserted block) over $\binom{2m + 2}{2} \sim 2 m^2$
+gap pairs for $1 \le m \le n - 1$ gives $\frac{8}{3} n^3$, corresponding to $16$ full-sign
+four-block configurations; the two cross-separated skeletons $12341324$ (supporting
+$++++, +-++, ++-+$) and $12344231$ (supporting $----, -+--, --+-$) each identify the
+all-co-oriented (respectively, all-anti-oriented) insertion of block~$2$ with that of
+block~$3$, reducing $16$ to $c^{(2)}_{4, 4} = 4 \cdot 2 + 2 \cdot 3 = 14$ and yielding
+$14 / 3! = 7/3$. Furthermore, the polynomial contributions of the three strata
+$k = 2, 3, 4$ are
+\[
+  P_{2, 2}(n) = 10 n - 22, \quad
+  P_{2, 3}(n) = 14 n^2 - 70 n + 88, \quad
+  P_{2, 4}(n) = \frac{7}{3} n^3 - 20 n^2 + \frac{173}{3} n - 56.
+\]
+Writing $\delta_k(n) = a_{n, 2}^{(k)} - P_{2, k}(n)$ for the stratum discrepancies, every
+stratum vanishes individually at both $n = 4$, where
+$(\delta_2, \delta_3, \delta_4) = (0, 0, 4 - 4) = (0, 0, 0)$, and $n = 3$, where
+$(\delta_2, \delta_3, \delta_4) = (0, 4 - 4, 0 - 0) = (0, 0, 0)$, extending
+$a_{n, 2} = P_2(n)$ from the general threshold $3 \cdot 2 - 1 = 5$ down to $n = 3$; at
+$n = 2$, by contrast, $(\delta_2, \delta_3, \delta_4) = (1 - (-2), 0 - 4, 0 - (-2)) =
+(+3, -4, +2)$ sums to $+1$, giving $a_{2, 2} = P_2(2) + 1 = 0 + 1 = 1$.
+
+\subsection{Organization}\label{subsec:org}
+
+Section~\ref{sec:prelim} establishes basic properties of double occurrence words, leximin
+order, reductions, deletion monotonicity, maximal-reduction optimality, and oriented
+twin-cloning invariance. Section~\ref{sec:factor} constructs the bond-free ternary-signed
+block factorization, proves Theorem~\ref{thm:factor}, and derives the block-deletion
+recurrence. Section~\ref{sec:poly} proves the two-seam boundary injection
+$k \le 3r - 2$, constructs the $(3r - 2)$-block separated-chord family, and proves
+Theorem~\ref{thm:poly}. Section~\ref{sec:two} establishes the skeleton-level criterion for
+$\PItpl = 2$, classifies all $19$ skeletons and $275$ templates, and proves
+Theorem~\ref{thm:two}. Section~\ref{sec:lean} summarizes the Lean~4 formalization.
+
+\section{Preliminaries, Deletion Monotonicity, and Twin-Cloning Invariance}\label{sec:prelim}
+
+\subsection{Double occurrence words, leximin order, and reductions}\label{subsec:defs}
+
+For an integer $n \ge 0$, let $[n] = \{0, 1, \dots, n - 1\}$ with its standard order
+$0 < 1 < \dots < n - 1$. In concrete examples of small words we write the shifted alphabet
+$\{1, \dots, n\}$ for readability, identified with $[n]$ via $i \mapsto i + 1$. For a
+finite word $w = w_0 w_1 \cdots w_{L - 1}$ of length $|w| = L$ over an alphabet $\Sigma$,
+write $\cnt_w(a) = |\{i \in [L] : w_i = a\}|$ for the multiplicity of $a \in \Sigma$ in
+$w$, $w^R = w_{L - 1} \cdots w_1 w_0$ for the reversal of $w$, $\varepsilon$ for the empty
+word, and $u v$ for the concatenation of words $u$ and~$v$.
+
+\begin{definition}[Double occurrence words and leximin order]\label{def:dow}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item A word $w$ over $\Sigma$ is a \emph{general double occurrence word} if
+    $\cnt_w(a) \in \{0, 2\}$ for every $a \in \Sigma$
+    \textup{(}\leandecl{IsGenDOW}{116}\textup{)}.
+  \item A word $w$ over $[n]$ is a \emph{double occurrence word of size~$n$} if
+    $\cnt_w(a) = 2$ for every $a \in [n]$ \textup{(}\leandecl{IsDOW}{71}\textup{)}. Every
+    such word has length $|w| = \sum_{a \in [n]} \cnt_w(a) = 2n$
+    \textup{(}\leandecl{IsDOW.length\_eq}{141}\textup{)}, so there are only finitely many
+    size-$n$ DOWs \textup{(}\leandecl{finite\_setOf\_isDOW}{150}\textup{)}.
+  \item A size-$n$ DOW $w$ over $[n]$ is \emph{leximin} if $w \le_{\lex} \pi(w)$ for every
+    permutation $\pi \in \mathfrak{S}_{[n]}$, where
+    $\pi(w) = \pi(w_0) \cdots \pi(w_{2n - 1})$ and $\le_{\lex}$ is the standard
+    lexicographic order on $[n]^*$ \textup{(}\leandecl{IsLeximin}{76}\textup{)}. We write
+    $\mathcal{L}_n$ for the set of size-$n$ leximin DOWs.
+\end{enumerate}
+\end{definition}
+
+Whenever $\cnt_w(a) = 2$, write $p_1(w, a)$ and $p_2(w, a)$ for the unique positions
+$0 \le p_1(w, a) < p_2(w, a) < |w|$ with $w_i = a$ (\leandecl{firstPos}{1975},
+\leandecl{secondPos}{1979}, \leandecl{count\_two\_positions}{1982}).
+
+\begin{lemma}[First-occurrence criterion; \leandecl{isLeximin\_iff\_idxOf}{225}]\label{lem:leximin}
+A size-$n$ DOW $w$ over $[n]$ is leximin if and only if $p_1(w, a) < p_1(w, b)$ for all
+$a, b \in [n]$ with $a < b$.
+\end{lemma}
+
+\begin{proof}
+Suppose $w$ is leximin and $a < b$ in $[n]$. Since $w_{p_1(w, a)} = a \ne b =
+w_{p_1(w, b)}$, we have $p_1(w, a) \ne p_1(w, b)$. If $p_1(w, b) < p_1(w, a)$, let
+$\tau \in \mathfrak{S}_{[n]}$ swap $a$ and $b$. For every $0 \le i < p_1(w, b)$, we have
+$w_i \notin \{a, b\}$ and $\tau(w_i) = w_i$, while at $m = p_1(w, b)$ we have
+$\tau(w_m) = a < b = w_m$, giving $\tau(w) <_{\lex} w$, a contradiction.
+
+Conversely, assume $p_1(w, a) < p_1(w, b)$ whenever $a < b$, and let
+$\pi \in \mathfrak{S}_{[n]}$ with $\pi(w) \ne w$. Choose the least $m \in [2n]$ such that
+$w_m \ne \pi(w_m)$. Every $c < w_m$ satisfies $p_1(w, c) < p_1(w, w_m) \le m$, so
+minimality of $m$ gives $\pi(c) = c$. If $\pi(w_m) < w_m$, taking $c = \pi(w_m)$ gives
+$\pi(\pi(w_m)) = \pi(w_m)$ and hence $\pi(w_m) = w_m$ by injectivity, impossible. Thus
+$w_m < \pi(w_m)$, and since $w_i = \pi(w_i)$ for all $i < m$, we obtain $w <_{\lex} \pi(w)$.
+\end{proof}
+
+\begin{definition}[Reductions and pattern recurrence index~\cite{CRWH26,JNS17,Nab17}]\label{def:red}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item For words $w, w'$ over $\Sigma$, write $w \to w'$
+    \textup{(}\leandecl{Reduces}{81}\textup{)} if there exist words
+    $u, v, z \in \Sigma^*$ and a nonempty word $p \in \Sigma^+$ such that $w' = u v z$ and
+    either $w = u p v p z$ \textup{(}a \emph{repeat reduction}\textup{)} or
+    $w = u p v p^R z$ \textup{(}a \emph{return reduction}\textup{)}.
+  \item For $t \ge 0$, write $w \to^t w'$ \textup{(}\leandecl{ReducesIn}{87}\textup{)} if
+    there exist $w^{(0)}, \dots, w^{(t)}$ with $w^{(0)} = w$, $w^{(t)} = w'$, and
+    $w^{(i)} \to w^{(i + 1)}$ for all $0 \le i < t$.
+  \item For a general DOW $w$, its \emph{pattern recurrence index} is
+    $\PI(w) = \min \{t \in \Z_{\ge 0} : w \to^t \varepsilon\}$
+    \textup{(}\leandecl{patternRecurrenceIndex}{94}\textup{)}.
+  \item For integers $n, r \ge 0$, set
+    $a_{n, r} = |\{w \in \mathcal{L}_n : \PI(w) = r\}|$
+    \textup{(}\leandecl{countLeximinWithPI}{98}\textup{)}.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Basic reduction properties]\label{lem:red}
+Let $w$ be a general DOW over $\Sigma$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item If $w \to w'$ via $w = u p v q z$ and $w' = u v z$ with $p \ne \varepsilon$ and
+    $q \in \{p, p^R\}$, then $p$ is duplicate-free, every $a \in p$ has $\cnt_w(a) = 2$
+    and $\cnt_{w'}(a) = 0$, and every $a \notin p$ has $\cnt_{w'}(a) = \cnt_w(a)$. In
+    particular, $w'$ is a general DOW with $|w'| = |w| - 2 |p| < |w|$
+    \textup{(}\leandecl{reduces\_count\_and\_nodup}{291}\textup{)}.
+  \item The set $\{t \ge 0 : w \to^t \varepsilon\}$ is nonempty, with $\PI(w) = 0$ if and
+    only if $w = \varepsilon$, and $\PI(w) = 1$ if and only if $w \in \{p p, p p^R\}$ for
+    some $p \ne \varepsilon$
+    \textup{(}\leandecl{exists\_reducesIn\_of\_isGenDOW}{339},
+    \leandecl{pi\_pos\_of\_ne\_nil}{380},
+    \leandecl{pi\_eq\_one\_iff}{388}\textup{)}.
+  \item If $f : \Sigma \to \Sigma'$ is injective, then $f(w) \to^t \varepsilon$ if and
+    only if $w \to^t \varepsilon$, and $\PI(f(w)) = \PI(w)$
+    \textup{(}\leandecl{reducesIn\_map\_injective}{489},
+    \leandecl{pi\_map\_injective}{511}\textup{)}.
+  \item \textup{(}Deletion monotonicity; cf.~\cite[Lemma~3.2]{CRWH26}.\textup{)} For
+    $A \subseteq \Sigma$, write $w|_A$ for the subword of symbols in~$A$. If $w \to w'$,
+    then $w|_A = w'|_A$ or $w|_A \to w'|_A$; hence $w \to^t \varepsilon$ implies
+    $w|_A \to^{t'} \varepsilon$ for some $t' \le t$, and $\PI(w|_A) \le \PI(w)$
+    \textup{(}\leandecl{reduces\_filter}{517},
+    \leandecl{reducesIn\_filter}{529},
+    \leandecl{pi\_filter\_le}{559}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $\cnt_q(a) = \cnt_p(a)$, we have
+$\cnt_w(a) = \cnt_{w'}(a) + 2\,\cnt_p(a) \in \{0, 2\}$ for all $a \in \Sigma$. If
+$\cnt_p(a) \ge 1$, this forces $\cnt_p(a) = 1$, $\cnt_w(a) = 2$, and $\cnt_{w'}(a) = 0$;
+otherwise $\cnt_{w'}(a) = \cnt_w(a) \in \{0, 2\}$.
+
+(2) Induct on $|w|$. For $w = \varepsilon$, $\varepsilon \to^0 \varepsilon$. For
+$w = a w_1$, $\cnt_{w_1}(a) = 1$ yields $w = \varepsilon [a] v [a] z \to v z$, and $v z$
+is a shorter general DOW by~(1). Next, $\PI(w) = 0$ holds iff $w \to^0 \varepsilon$, i.e.,
+$w = \varepsilon$; and $\PI(w) = 1$ holds iff $w \ne \varepsilon$ and $w \to \varepsilon$,
+meaning $w = u p v q z$ with $p \ne \varepsilon$, $q \in \{p, p^R\}$, and
+$u v z = \varepsilon$, which forces $u = v = z = \varepsilon$ and $w \in \{p p, p p^R\}$.
+
+(3) Slicing $w$ at the factor lengths $|u|, |p|, |v|, |p|$ and using injectivity of $f$
+pulls any reduction of $f(w)$ back to $w$, while applying $f$ pushes any reduction
+forward; induction on $t$ gives the equivalence and $\PI(f(w)) = \PI(w)$.
+
+(4) Restriction $(\cdot)|_A$ commutes with concatenation and reversal. Thus
+$w = u p v q z$ with $q \in \{p, p^R\}$ gives $w|_A = u|_A p|_A v|_A q|_A z|_A$ with
+$q|_A \in \{p|_A, (p|_A)^R\}$. If $p|_A = \varepsilon$, then $w|_A = w'|_A$; otherwise
+$w|_A \to w'|_A$. Induction on $t$ and setting $t = \PI(w)$ yield $\PI(w|_A) \le \PI(w)$.
+\end{proof}
+
+A pattern occurrence $(i_1, i_2, L, \rho)$ in $w$ (\leandecl{IsPatternOcc}{566}), with
+$L \ge 1$, $i_1 + L \le i_2$, $i_2 + L \le |w|$, and matching length-$L$ factors starting
+at $i_1$ and $i_2$ (equal if $\rho = \mathrm{rep}$, reversed if $\rho = \mathrm{ret}$), is
+\emph{maximal} (\leandecl{IsMaximalOcc}{574}) if no occurrence $(j_1, j_2, L', \rho')$
+with $L' > L$ satisfies $[i_1, i_1 + L) \subseteq [j_1, j_1 + L')$ and
+$[i_2, i_2 + L) \subseteq [j_2, j_2 + L')$. Deletion monotonicity yields a short proof of
+maximal-reduction optimality (\cite[Theorem~3.3]{CRWH26}).
+
+\begin{proposition}[Maximal-reduction optimality; \leandecl{maximal\_reduction\_optimal}{626}]\label{prop:maximal}
+Every general DOW $w$ admits a reduction sequence from $w$ to $\varepsilon$ of length
+$\PI(w)$ in which every step is a maximal reduction
+\textup{(}\leandecl{MaximalReduces}{580}, \leandecl{MaximalReducesIn}{585}\textup{)}.
+\end{proposition}
+
+\begin{proof}
+Induct on $|w|$. For $w = \varepsilon$ the zero-step sequence suffices. For
+$w \ne \varepsilon$, let $w \to w_1$ be the first step of an optimal sequence, so
+$\PI(w_1) = \PI(w) - 1$, realized by an occurrence $(i_1, i_2, L, \rho)$. Among all
+pattern occurrences in $w$ enclosing both $[i_1, i_1 + L)$ and $[i_2, i_2 + L)$, choose
+one $(j_1, j_2, L', \rho')$ maximizing $L' \le |w|$; it is maximal and defines a maximal
+reduction $w \to w_2$ deleting the length-$L'$ factor $p'$. By Lemma~\ref{lem:red}(1),
+$w_2 = w_1|_{\Sigma \setminus P'}$ where $P'$ is the symbol set of $p'$, so
+$\PI(w_2) \le \PI(w_1) = \PI(w) - 1$ by Lemma~\ref{lem:red}(4). Since $w \to w_2$ also
+forces $\PI(w_2) \ge \PI(w) - 1$, we have $\PI(w_2) = \PI(w) - 1$ with $|w_2| < |w|$, and
+the induction hypothesis on $w_2$ concludes.
+\end{proof}
+
+\subsection{Oriented twin-cloning invariance}\label{subsec:twin}
+
+The key invariance behind Theorem~\ref{thm:factor} states that once two distinct
+symbols $a \ne b$ occur as a co-oriented pair $[a, b] \cdots [a, b]$ or an anti-oriented
+pair $[a, b] \cdots [b, a]$, cloning $b$ into a twin pair $[b, b']$ of the same
+orientation leaves $\PI(w)$ unchanged (\leandecl{cloneTwin}{848},
+\leandecl{clonePlus}{853}, and \leandecl{cloneMinus}{857}).
+
+\begin{theorem}[Oriented twin-cloning invariance]\label{thm:twin}
+Let $w$ be a general DOW over $\Sigma$, let $a, b \in \Sigma$ with $a \ne b$, and adjoin a
+fresh symbol $b' \notin \Sigma$ to form $\Sigma' = \Sigma \sqcup \{b'\}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item \emph{Co-oriented} \textup{(}\leandecl{pi\_clonePlus}{1931}\textup{):} if
+    $w = x [a, b] y [a, b] z$, then the expanded word $w^+ = x [a, b, b'] y [a, b, b'] z$
+    satisfies $\PI(w^+) = \PI(w)$.
+  \item \emph{Anti-oriented} \textup{(}\leandecl{pi\_cloneMinus}{1951}\textup{):} if
+    $w = x [a, b] y [b, a] z$, then the expanded word $w^- = x [a, b, b'] y [b', b, a] z$
+    satisfies $\PI(w^-) = \PI(w)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $a$ and $b$ already occur twice in the two displayed pairs, neither appears in
+$x$, $y$, or $z$, and both $w^+$ and $w^-$ are general DOWs over $\Sigma'$ with
+$w^+|_\Sigma = w^-|_\Sigma = w$. Lemma~\ref{lem:red}(3)--(4) gives
+$\PI(w) \le \PI(w^+)$ and $\PI(w) \le \PI(w^-)$.
+
+For the reverse bounds, we prove simultaneously by induction on $t \ge 0$ that for any
+general DOW $w$ with $w \to^t \varepsilon$: (i)~if $w = x [a, b] y [a, b] z$ ($a \ne b$),
+then $w^+ \to^{t'} \varepsilon$ for some $t' \le t$; and (ii)~if $w = x [a, b] y [b, a] z$
+($a \ne b$), then $w^- \to^{t'} \varepsilon$ for some $t' \le t$. The case $t = 0$ is
+vacuous since $|w| \ge 4$.
+
+Assume $t \ge 1$ and $w \to w_1 \to^{t - 1} \varepsilon$ via $w = u p v q z_1$ and
+$w_1 = u v z_1$ with $p \ne \varepsilon$ and $q \in \{p, p^R\}$. By Lemma~\ref{lem:red}(1),
+$p$ and $q$ are duplicate-free with the same symbol set, and $w_1$ is a general DOW. For
+any word $s \in \Sigma^*$, let $E(s)$ replace each $b$ by $[b, b']$ and let
+$E^{\mathrm{rev}}(s)$ replace each $b$ by $[b', b]$; then $E(s) = E^{\mathrm{rev}}(s) = s$
+if $b \notin s$, and $E(s)^R = E^{\mathrm{rev}}(s^R)$.
+
+\smallskip
+\noindent\emph{Proof of \textup{(i)} for $w = x [a, b] y [a, b] z$.} Here $w^+ = E(w)$. We
+split into four cases by $p \cap \{a, b\}$.
+
+\emph{Case 1: $a, b \in p$.} Then $a, b \notin u, v, z_1$, and $a$ immediately precedes
+$b$ in both $p$ and $q$. Since $p$ is duplicate-free, $p_1(p, a) < p_1(p, b)$ gives
+$p_1(p^R, b) < p_1(p^R, a)$, ruling out $q = p^R$. Thus $q = p$, and
+$w^+ = u E(p) v E(p) z_1 \to u v z_1 = w_1 \to^{t - 1} \varepsilon$, giving
+$w^+ \to^t \varepsilon$.
+
+\emph{Case 2: $a \notin p$, $b \in p$.} Then $b \in q$, $a \notin q$, and
+$b \notin u, v, z_1$. Adjacency of $[a, b]$ forces $u = u' [a]$, $p = [b] p'$,
+$v = v' [a]$, and $q = [b] q'$, with $a \notin u', v', z_1$ and
+$b \notin u', p', v', q', z_1$. By Lemma~\ref{lem:red}(4),
+$w_1|_{\Sigma \setminus \{a\}} = u' v' z_1 \to^{t''} \varepsilon$ for some
+$t'' \le t - 1$. If $q = p$, then $q' = p'$ and
+$w^+ = u' ([a, b, b'] p') v' ([a, b, b'] p') z_1 \to u' v' z_1$. If $q = p^R$, then
+$[b] q' = (p')^R [b]$ with $b \notin p'$ forces $p' = q' = \varepsilon$, and
+$w^+ = u' [a, b, b'] v' [a, b, b'] z_1 \to u' v' z_1$. Both yield
+$w^+ \to^{t'' + 1} \varepsilon$ with $t'' + 1 \le t$.
+
+\emph{Case 3: $a \in p$, $b \notin p$.} Symmetrically, $p = p' [a]$, $v = [b] v'$,
+$q = q' [a]$, and $z_1 = [b] z_1'$ (as $b \notin q$ precludes $v = \varepsilon$), with
+$b \notin u, p', v', q', z_1'$ and
+$w_1|_{\Sigma \setminus \{b\}} = u v' z_1' \to^{t''} \varepsilon$ ($t'' \le t - 1$). If
+$q = p$, then $q' = p'$ and
+$w^+ = u (p' [a, b, b']) v' (p' [a, b, b']) z_1' \to u v' z_1'$; if $q = p^R$, then
+$q' [a] = [a] (p')^R$ with $a \notin p'$ forces $p' = q' = \varepsilon$ and
+$w^+ = u [a, b, b'] v' [a, b, b'] z_1' \to u v' z_1'$. Either way,
+$w^+ \to^{t'' + 1} \varepsilon$ with $t'' + 1 \le t$.
+
+\emph{Case 4: $a, b \notin p$.} Then $a, b \notin q$, so $p$ and $q$ avoid both copies of
+$[a, b]$, leaving $w_1 = x_1 [a, b] y_1 [a, b] z_2$ and
+$w^+ = E(u) p E(v) q E(z_1) \to E(u v z_1) = w_1^+$. By the induction hypothesis on $w_1$,
+$w_1^+ \to^{t''} \varepsilon$ with $t'' \le t - 1$, hence $w^+ \to^{t'' + 1} \varepsilon$.
+
+\smallskip
+\noindent\emph{Proof of \textup{(ii)} for $w = x [a, b] y [b, a] z$.} Any split
+$w = l_1 l_2$ with $|x| + 2 \le |l_1| \le |x| + 2 + |y|$ gives
+$w^- = E(l_1) E^{\mathrm{rev}}(l_2)$. Again we examine $p \cap \{a, b\}$.
+
+\emph{Case 1: $a, b \in p$.} Here $[a, b]$ lies in $p$ and $[b, a]$ lies in $q$, so
+$p_1(p, a) < p_1(p, b)$ and $p_1(q, b) < p_1(q, a)$, forcing $q = p^R$. Splitting at
+$l_1 = u p$ and using $E^{\mathrm{rev}}(p^R) = E(p)^R$ gives
+$w^- = u E(p) v E(p)^R z_1 \to u v z_1 = w_1 \to^{t - 1} \varepsilon$.
+
+\emph{Case 2: $a \notin p$, $b \in p$.} The pair $[a, b]$ straddles $u | p$ and $[b, a]$
+straddles $q | z_1$: $u = u' [a]$, $p = [b] p'$, $q = q' [b]$, and $z_1 = [a] z_1'$, with
+$b \notin u', p', v, q', z_1'$ and
+$w_1|_{\Sigma \setminus \{a\}} = u' v z_1' \to^{t''} \varepsilon$ ($t'' \le t - 1$). If
+$q = p^R$, then $q' = (p')^R$ and
+$w^- = u' ([a, b, b'] p') v ((p')^R [b', b, a]) z_1' \to u' v z_1'$. If $q = p$, then
+$q' [b] = [b] p'$ with $b \notin p'$ forces $p' = q' = \varepsilon$ and
+$w^- = u' [a, b, b'] v [b', b, a] z_1' \to u' v z_1'$. Both give
+$w^- \to^{t'' + 1} \varepsilon$ with $t'' + 1 \le t$.
+
+\emph{Case 3: $a \in p$, $b \notin p$.} Here $[a, b]$ straddles $p | v$ and $[b, a]$
+straddles $v | q$: $p = p' [a]$, $v = [b] y [b]$, $q = [a] q'$, $u p' = x$, and
+$q' z_1 = z$, with $w_1|_{\Sigma \setminus \{b\}} = u y z_1 \to^{t''} \varepsilon$
+($t'' \le t - 1$). If $q = p^R$, then $q' = (p')^R$ and
+$w^- = u (p' [a, b, b']) y ([b', b, a] (p')^R) z_1 \to u y z_1$; if $q = p$, then
+$[a] q' = p' [a]$ with $a \notin p'$ forces $p' = q' = \varepsilon$ and
+$w^- = u [a, b, b'] y [b', b, a] z_1 \to u y z_1$. Both give
+$w^- \to^{t'' + 1} \varepsilon$ with $t'' + 1 \le t$.
+
+\emph{Case 4: $a, b \notin p$.} Then $a, b \notin q$, so each of $p$ and $q$ lies entirely
+inside $x$, $y$, or $z$. Excising $p$ and $q$ yields $w_1 = x_1 [a, b] y_1 [b, a] z_2$,
+and shifting the start positions of $p$ and $q$ by $0$, $1$, or $2$ according to whether
+each precedes $[a, b]$, lies in $y$, or follows $[b, a]$ exhibits $w^- \to w_1^-$. By the
+induction hypothesis, $w_1^- \to^{t''} \varepsilon$ with $t'' \le t - 1$, hence
+$w^- \to^{t'' + 1} \varepsilon$.
+
+Setting $t = \PI(w)$ gives $\PI(w^+) \le \PI(w)$ and $\PI(w^-) \le \PI(w)$.
+\end{proof}
+
+\section{Unique Bond-Free Ternary-Signed Block Factorization}\label{sec:factor}
+
+\subsection{Ternary-signed templates and oriented block inflation}\label{subsec:templates}
+
+\begin{definition}[Ternary signs and admissible lengths]\label{def:signs}
+Let $\mathcal{E} = \{0, +, -\}$ \textup{(}\leandecl{BlockSign}{103}\textup{)}. For
+$k \ge 0$ and $\sigma = (\sigma_0, \dots, \sigma_{k - 1}) \in \mathcal{E}^k$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item A vector $\ell = (\ell_0, \dots, \ell_{k - 1}) \in \Z_{\ge 1}^k$ is
+    \emph{admissible} for $\sigma$ \textup{(}\leandecl{ValidLengths}{2105}\textup{)} if
+    $\ell_a = 1$ when $\sigma_a = 0$ and $\ell_a \ge 2$ when $\sigma_a \in \{+, -\}$.
+  \item The \emph{canonical base length vector} $\ell^{\base}(\sigma)$
+    \textup{(}\leandecl{baseLen}{2113}\textup{)} has $\ell^{\base}_a(\sigma) = 1$ if
+    $\sigma_a = 0$ and $\ell^{\base}_a(\sigma) = 2$ if $\sigma_a \in \{+, -\}$.
+  \item The \emph{flexibility} of $\sigma$ is
+    $\flex(\sigma) = |\{a \in [k] : \sigma_a \ne 0\}| \in \{0, \dots, k\}$
+    \textup{(}\leandecl{numFlex}{2120}\textup{)}, so
+    $\sum_{a \in [k]} \ell^{\base}_a(\sigma) = k + \flex(\sigma)$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Oriented bonds and bond-free templates]\label{def:bondfree}
+Let $S \in \mathcal{L}_k$ and $\sigma \in \mathcal{E}^k$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item An index $j \in \{0, \dots, k - 2\}$ is an \emph{oriented bond} of $(S, \sigma)$
+    \textup{(}\leandecl{IsBondedAt}{2081}\textup{)} if $p_1(S, j + 1) = p_1(S, j) + 1$ and
+    either $p_2(S, j + 1) = p_2(S, j) + 1$ with $\sigma_j \ne -$ and
+    $\sigma_{j + 1} \ne -$ \textup{(}\emph{co-oriented}\textup{)}, or
+    $p_2(S, j) = p_2(S, j + 1) + 1$ with $\sigma_j \ne +$ and $\sigma_{j + 1} \ne +$
+    \textup{(}\emph{anti-oriented}\textup{)}.
+  \item The pair $(S, \sigma)$ is \emph{bond-free}
+    \textup{(}\leandecl{IsBondFree}{2090}\textup{)} if no $j \in \{0, \dots, k - 2\}$ is
+    an oriented bond of $(S, \sigma)$. A \emph{bond-free ternary-signed template of
+    size~$k$} \textup{(}\leandecl{Template}{2094}\textup{)} is a bond-free pair
+    $(S, \sigma) \in \mathcal{L}_k \times \mathcal{E}^k$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Oriented block inflation]\label{def:inflate}
+Given a size-$k$ DOW $S = s_0 s_1 \cdots s_{2k - 1}$ over $[k]$, a sign vector
+$\sigma \in \mathcal{E}^k$, and $\ell \in \Z_{\ge 1}^k$ with $\sum_{a \in [k]} \ell_a = n$,
+set $B_a = \sum_{b = 0}^{a - 1} \ell_b$ \textup{(}\leandecl{blockOffset}{2137}\textup{)}
+and $\beta(a) = (B_a, B_a + 1, \dots, B_a + \ell_a - 1)$ for $a \in [k]$. For each
+$i \in [2k]$ with $a = s_i$, define the emitted factor
+\textup{(}\leandecl{emitBlock}{2124}\textup{)}
+\[
+  E_i(S, \sigma, \ell) = \begin{cases}
+    \beta(a), & \text{if } i = p_1(S, a) \text{ or } \sigma_a \ne -, \\
+    \beta(a)^R, & \text{if } i = p_2(S, a) \text{ and } \sigma_a = -.
+  \end{cases}
+\]
+The \emph{oriented block inflation} is
+\[
+  \Infl(S, \sigma, \ell)
+    = E_0(S, \sigma, \ell) E_1(S, \sigma, \ell) \cdots E_{2k - 1}(S, \sigma, \ell)
+    \in [n]^{2n}
+\]
+\textup{(}\leandecl{inflate}{2132}, \leandecl{flattenSigma}{2176}, and
+\leandecl{inflateFin}{2207}\textup{)}.
+\end{definition}
+
+Write $\Pi(S, \ell, i) = \sum_{q = 0}^{i - 1} \ell_{s_q}$ for the length preceding $E_i$.
+Every $u \in [n]$ decomposes uniquely as $u = B_a + t$ ($a \in [k]$, $0 \le t < \ell_a$)
+and occurs in $w = \Infl(S, \sigma, \ell)$ exactly twice, at
+\begin{equation}\label{eq:infl-pos}
+  p_1(w, B_a + t) = \Pi(S, \ell, p_1(S, a)) + t, \qquad
+  p_2(w, B_a + t) = \Pi(S, \ell, p_2(S, a)) + \tau_a(t),
+\end{equation}
+where $\tau_a(t) = \ell_a - 1 - t$ if $\sigma_a = -$ and $\tau_a(t) = t$ otherwise. When
+$S \in \mathcal{L}_k$, any $B_a + t < B_{a'} + t'$ satisfies either $a = a'$ and $t < t'$,
+or $a < a'$ and $p_1(S, a) + 1 \le p_1(S, a')$ by Lemma~\ref{lem:leximin}; in both cases
+$p_1(w, B_a + t) < p_1(w, B_{a'} + t')$, so $\Infl(S, \sigma, \ell) \in \mathcal{L}_n$
+(\leandecl{isLeximin\_inflateFin}{2400}).
+
+\subsection{Proof of Theorem~\ref{thm:factor}}\label{subsec:factor-proof}
+
+For $w \in \mathcal{L}_n$ and $j \in \{0, \dots, n - 2\}$, call $j$ \emph{word-bonded} in
+$w$ (\leandecl{wordBonded}{2436}) if $p_1(w, j + 1) = p_1(w, j) + 1$ and
+$|p_2(w, j + 1) - p_2(w, j)| = 1$.
+
+\begin{lemma}[Exact boundary detection]\label{lem:boundary}
+Let $(S, \sigma)$ be a bond-free template of size $k \ge 1$, let $\ell \in \Z_{\ge 1}^k$
+be admissible for $\sigma$ with $\sum_{a \in [k]} \ell_a = n$, and set
+$w = \Infl(S, \sigma, \ell)$. For every $j = B_a + t \in \{0, \dots, n - 2\}$ with
+$a \in [k]$ and $0 \le t < \ell_a$, the index $j$ is word-bonded in $w$ if and only if
+$t + 1 < \ell_a$. Equivalently, the non-bonded indices in $\{0, \dots, n - 2\}$ are
+precisely $\{B_b - 1 : 1 \le b < k\}$.
+\end{lemma}
+
+\begin{proof}
+If $t + 1 < \ell_a$, then $j + 1 = B_a + (t + 1)$, and~\eqref{eq:infl-pos} gives
+$p_1(w, j + 1) = p_1(w, j) + 1$ and $p_2(w, j + 1) - p_2(w, j) \in \{+1, -1\}$, so $j$ is
+word-bonded.
+
+Conversely, suppose $t = \ell_a - 1$; then $a + 1 < k$ and $j + 1 = B_{a + 1}$. Assume for
+contradiction that $j$ is word-bonded. By~\eqref{eq:infl-pos},
+$\Pi(S, \ell, p_1(S, a + 1)) = \Pi(S, \ell, p_1(S, a)) + \ell_a =
+\Pi(S, \ell, p_1(S, a) + 1)$, so strict monotonicity of $\Pi(S, \ell, \cdot)$ (as every
+$\ell_c \ge 1$) gives $p_1(S, a + 1) = p_1(S, a) + 1$. For $p_2$ there are two cases:
+\begin{itemize}[leftmargin=2.0em]
+  \item If $p_2(w, j + 1) = p_2(w, j) + 1$, then
+    $\Pi(S, \ell, p_2(S, a + 1)) + \tau_{a + 1}(0) =
+    \Pi(S, \ell, p_2(S, a)) + \tau_a(\ell_a - 1) + 1$. Since $0 \le \tau_c(s) < \ell_c$
+    and $p_2(S, a) \ne p_2(S, a + 1)$, the disjoint block intervals force
+    $p_2(S, a + 1) = p_2(S, a) + 1$, $\tau_a(\ell_a - 1) = \ell_a - 1$, and
+    $\tau_{a + 1}(0) = 0$. If $\sigma_a = -$, then $\ell_a \ge 2$ and
+    $\tau_a(\ell_a - 1) = 0 < \ell_a - 1$; if $\sigma_{a + 1} = -$, then
+    $\ell_{a + 1} \ge 2$ and $\tau_{a + 1}(0) = \ell_{a + 1} - 1 > 0$. Thus
+    $\sigma_a, \sigma_{a + 1} \ne -$, so $a$ is a co-oriented bond of $(S, \sigma)$, a
+    contradiction.
+  \item If $p_2(w, j) = p_2(w, j + 1) + 1$, the same interval comparison forces
+    $p_2(S, a) = p_2(S, a + 1) + 1$, $\tau_{a + 1}(0) = \ell_{a + 1} - 1$, and
+    $\tau_a(\ell_a - 1) = 0$. Admissibility rules out $\sigma_a = +$ and
+    $\sigma_{a + 1} = +$, making $a$ an anti-oriented bond of $(S, \sigma)$, again a
+    contradiction.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\textup{\ref{thm:factor}}]
+Fix $n \ge 1$ (\leandecl{FactoredLeximin}{2645}, \leandecl{factorToWord}{2650}). For any
+$w \in \mathcal{L}_n$, define its sorted block starts
+$0 = c_0 < c_1 < \dots < c_{k - 1} < c_k = n$ (\leandecl{blockStarts}{2640}) via
+$\{c_1, \dots, c_{k - 1}\} = \{j + 1 : 0 \le j \le n - 2 \text{ not word-bonded in } w\}$.
+
+\emph{Injectivity} (\leandecl{factorToWord\_injective}{2744}). Given any equality
+$\Infl(S, \sigma, \ell) = w = \Infl(S', \sigma', \ell')$ of inflations,
+Lemma~\ref{lem:boundary}
+identifies both $(B_0, \dots, B_{k - 1})$ and $(B'_0, \dots, B'_{k' - 1})$ with
+$(c_0, \dots, c_{k(w) - 1})$, forcing $k = k'$ and $\ell = \ell'$. For each $a \in [k]$,
+$\ell_a = 1$ forces $\sigma_a = 0 = \sigma'_a$, whereas for $\ell_a \ge 2$
+equation~\eqref{eq:infl-pos} gives $\sigma_a = +$ iff $p_2(w, B_a) < p_2(w, B_a + 1)$ iff
+$\sigma'_a = +$, so $\sigma = \sigma'$. Filtering $w$ to $\{B_0, \dots, B_{k - 1}\}$ and
+relabeling $B_a \mapsto a$ maps each emitted block $E_i$ to $(s_i)$, giving $S = S'$.
+
+\emph{Surjectivity} (\leandecl{factorToWord\_surjective}{3558}). Given
+$w \in \mathcal{L}_n$ with block starts $0 = c_0 < \dots < c_k = n$ ($1 \le k \le n$), set
+$\ell_a = c_{a + 1} - c_a \ge 1$ (so $B_a = c_a$ and $\sum_{a \in [k]} \ell_a = n$). Set
+$\sigma_a = 0$ if $\ell_a = 1$; if $\ell_a \ge 2$, then $c_a$ is word-bonded in $w$, and
+we set $\sigma_a = +$ if $p_2(w, c_a + 1) = p_2(w, c_a) + 1$ and $\sigma_a = -$ if
+$p_2(w, c_a) = p_2(w, c_a + 1) + 1$. Then $\ell$ is admissible for $\sigma$. Induction on
+$t \in [0, \ell_a)$ yields
+\begin{equation}\label{eq:run-pos}
+  p_1(w, c_a + t) = p_1(w, c_a) + t, \qquad
+  p_2(w, c_a + t) = \begin{cases}
+    p_2(w, c_a) - t, & \sigma_a = -, \\
+    p_2(w, c_a) + t, & \sigma_a \ne -,
+  \end{cases}
+\end{equation}
+since at step $t \ge 1$ with $t + 1 < \ell_a$, word-bondedness of $c_a + t$ forces
+$p_2(w, c_a + t + 1) = p_2(w, c_a + t) \pm 1$, and a sign reversal would give
+$p_2(w, c_a + t + 1) = p_2(w, c_a + t - 1)$ for distinct symbols. Extracting the subword
+of leaders $\{c_0, \dots, c_{k - 1}\}$ from $w$ and relabeling $c_a \mapsto a$ defines a
+size-$k$ DOW $S$. By~\eqref{eq:run-pos}, the $2k$ contiguous block intervals
+$I_1(a) = [p_1(w, c_a), p_1(w, c_a) + \ell_a)$ and $I_2(a)$ (equal to
+$[p_2(w, c_a), p_2(w, c_a) + \ell_a)$ if $\sigma_a \ne -$, and
+$[p_2(w, c_a) - \ell_a + 1, p_2(w, c_a) + 1)$ if $\sigma_a = -$) spell $\beta(a)$ or
+$\beta(a)^R$, are pairwise disjoint (distinct $a$'s have disjoint symbols, while
+$I_1(a) \cap I_2(a) = \varnothing$ since $p_1(w, c_a + \ell_a - 1) <
+p_2(w, c_a + \ell_a - 1)$ when $\sigma_a = -$ and $c_a$ cannot recur inside $I_1(a)$ when
+$\sigma_a \ne -$), and have total length $\sum_{a \in [k]} 2 \ell_a = 2n = |w|$. Sorting
+them by their leader positions tiles $[0, 2n)$ and yields $w = \Infl(S, \sigma, \ell)$.
+Lemma~\ref{lem:leximin} and~\eqref{eq:infl-pos} give $S \in \mathcal{L}_k$, and any
+oriented bond $j$ of $(S, \sigma)$ would make $c_{j + 1} - 1$ word-bonded in $w$
+by~\eqref{eq:infl-pos}, contradicting the definition of $c_{j + 1}$. Thus $(S, \sigma)$ is
+bond-free, giving the bijection \leandecl{leximin\_factorization\_equiv}{3784}.
+
+\emph{Scale invariance} (\leandecl{templatePI}{3791},
+\leandecl{patternRecurrenceIndex\_inflate}{4011}). We induct on the excess
+$D(\ell) = \sum_{a \in [k]} (\ell_a - \ell^{\base}_a(\sigma)) \ge 0$. If $D(\ell) = 0$,
+then $\ell = \ell^{\base}(\sigma)$. If $D(\ell) > 0$, pick $a \in [k]$ with
+$\ell_a > \ell^{\base}_a(\sigma)$, so $\sigma_a \in \{+, -\}$ and $\ell_a \ge 3$, and
+define admissible $\ell'$ by $\ell'_a = \ell_a - 1 \ge 2$ and $\ell'_c = \ell_c$ for
+$c \ne a$. In $w' = \Infl(S, \sigma, \ell')$, the symbols $B'_a$ and $B'_a + 1$ form a
+co-oriented twin (if $\sigma_a = +$) or an anti-oriented twin (if $\sigma_a = -$), and up
+to injective relabeling $\Infl(S, \sigma, \ell)$ is $(w')^+$ or $(w')^-$.
+Lemma~\ref{lem:red}(3), Theorem~\ref{thm:twin}, and the induction hypothesis give
+$\PI(\Infl(S, \sigma, \ell)) = \PI(w') = \PItpl(S, \sigma)$.
+\end{proof}
+
+\subsection{Block-deletion optimality for bond-free templates}\label{subsec:blkdel}
+
+For a bond-free template $(S, \sigma)$ of size $k \ge 1$, set
+$W(S, \sigma) = \Infl(S, \sigma, \ell^{\base}(\sigma))$ and write $W(S, \sigma) \setminus a$
+for the subword deleting all symbols of block $\beta(a)$ (\leandecl{deleteBlock}{4080}).
+
+\begin{proposition}[Block-deletion recurrence]\label{prop:blkdel}
+Let $(S, \sigma)$ be a bond-free ternary-signed template of size $k \ge 1$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item For every $a \in [k]$, $W(S, \sigma) \to W(S, \sigma) \setminus a$
+    \textup{(}\leandecl{reduces\_deleteBlock}{4084}\textup{)}.
+  \item For every reduction $W(S, \sigma) \to w_1$, there exists $a \in [k]$ whose block
+    $\beta(a)$ contains every deleted symbol, so that $W(S, \sigma) \setminus a$ is a
+    restriction of $w_1$.
+  \item Hence $\PItpl(S, \sigma) = 1 + \min_{a \in [k]} \PI(W(S, \sigma) \setminus a)$,
+    proved as \leandecl{templatePI\_eq\_succ\_min}{4353}. Moreover, for any
+    bond-free template $(S, \sigma)$ of size $k \ge 0$, $\PItpl(S, \sigma) = 1$ if and
+    only if $k = 1$ \textup{(}\leandecl{templatePI\_eq\_one\_iff}{4386}\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) The two emitted copies of block $a$ in $W(S, \sigma)$ are $\beta(a)$ and $\beta(a)$
+(if $\sigma_a \ne -$) or $\beta(a)$ and $\beta(a)^R$ (if $\sigma_a = -$), with
+$\beta(a) \ne \varepsilon$; deleting them leaves $W(S, \sigma) \setminus a$.
+
+(2) Write $w = W(S, \sigma) = u p v q z$ and $w_1 = u v z$ with $p \ne \varepsilon$ and
+$q \in \{p, p^R\}$. If $p$ met two distinct blocks, some adjacent pair
+$(c, d) = (p_m, p_{m + 1})$ would lie in distinct blocks. By Lemma~\ref{lem:red}(1),
+$c$ and $d$ each occur once in $p$ and once in $q$, at adjacent indices in both, giving
+$p_1(w, d) = p_1(w, c) + 1$ and $|p_2(w, d) - p_2(w, c)| = 1$. Since $w$ is leximin,
+Lemma~\ref{lem:leximin} forces $d = c + 1$, so $c$ is word-bonded in $w$;
+Lemma~\ref{lem:boundary} then places $c$ and $d$ in the same block, a contradiction. If
+$p \subseteq \beta(a)$ and $N = k + \flex(\sigma)$, then
+$W(S, \sigma) \setminus a = w_1|_{[N] \setminus \beta(a)}$.
+
+(3) Part~(1) gives $\PItpl(S, \sigma) \le 1 + \PI(W(S, \sigma) \setminus a)$ for all
+$a \in [k]$; conversely, applying~(2) and Lemma~\ref{lem:red}(4) to the first step
+$W(S, \sigma) \to w_1$ of an optimal reduction yields $a \in [k]$ with
+$\PI(W(S, \sigma) \setminus a) \le \PI(w_1) = \PItpl(S, \sigma) - 1$. Finally,
+$\PItpl(S, \sigma) = 0$ for $k = 0$, $\PItpl(S, \sigma) = 1$ for $k = 1$ (since
+$W(S, \sigma) \setminus 0 = \varepsilon$), and $\PItpl(S, \sigma) \ge 2$ for $k \ge 2$
+(since every $W(S, \sigma) \setminus a$ is nonempty and has $\PI \ge 1$).
+\end{proof}
+
+\section{Universal Sharp Eventual Polynomiality for Fixed Index}\label{sec:poly}
+
+\subsection{The two-seam boundary injection and $k \le 3r - 2$}\label{subsec:bound}
+
+\begin{theorem}[Sharp template-size bound; \leandecl{template\_size\_le}{4423}]\label{thm:bound}
+For every integer $r \ge 1$ and every bond-free ternary-signed template $(S, \sigma)$ of
+size~$k$ with $\PItpl(S, \sigma) = r$, we have $1 \le k \le 3r - 2$.
+\end{theorem}
+
+\begin{proof}
+We induct on $r \ge 1$. For $r = 1$, Proposition~\ref{prop:blkdel}(3) gives
+$k = 1 = 3 \cdot 1 - 2$. Now let $r \ge 2$ and assume the bound for $r - 1$. Since
+$r \ge 2$, $k \ge 1$, and we may assume $k \ge 2$. By Proposition~\ref{prop:blkdel}(3),
+choose $a \in [k]$ with $\PI(W(S, \sigma) \setminus a) = r - 1$, and write
+$w = W(S, \sigma) = u p v q z$ and $d = W(S, \sigma) \setminus a = u v z$, where
+$p = \beta(a)$ and $q \in \{\beta(a), \beta(a)^R\}$ have length
+$L = \ell^{\base}_a(\sigma) \in \{1, 2\}$.
+
+List $[k] \setminus \{a\}$ as $b_0 < b_1 < \dots < b_{k - 2}$, and set
+$\ell'_e = \ell^{\base}_{b_e}(\sigma)$ and $n' = \sum_{e = 0}^{k - 2} \ell'_e \ge 1$. The
+unique order-preserving bijection from $\bigcup_{e = 0}^{k - 2} \beta(b_e)$ onto $[n']$
+maps $d$ to a leximin DOW $w' \in \mathcal{L}_{n'}$ with $\PI(w') = r - 1$. Let
+$(S', \sigma', \ell'')$ be the bond-free factorization of $w'$ of size $k'$ from
+Theorem~\ref{thm:factor}. Then $\PItpl(S', \sigma') = \PI(w') = r - 1$, so the induction
+hypothesis yields $k' \le 3(r - 1) - 2$, while Lemma~\ref{lem:boundary} gives
+\begin{equation}\label{eq:kprime}
+  k' = 1 + \bigl|\{j \in \{0, \dots, n' - 2\} : j \text{ is not word-bonded in } w'\}\bigr|.
+\end{equation}
+
+Set $B'_e = \sum_{i = 0}^{e - 1} \ell'_i$ for $e \in [k - 1]$, and consider the $k - 2$
+distinct inter-block boundary indices $g_e = B'_{e + 1} - 1 \in \{0, \dots, n' - 2\}$
+($0 \le e < k - 2$). Define the strictly increasing lift $\Lambda : [2n'] \to [|w|]$ from
+$d = u v z$ to $w = u p v q z$ by $\Lambda(i) = i$ for $i < |u|$, $\Lambda(i) = i + L$ for
+$|u| \le i < |u| + |v|$, and $\Lambda(i) = i + 2L$ for $i \ge |u| + |v|$. For every
+$y \in [n']$ (corresponding to $\tilde{y}$ in $w$), $p_1(w, \tilde{y}) =
+\Lambda(p_1(w', y))$ and $p_2(w, \tilde{y}) = \Lambda(p_2(w', y))$; moreover,
+$\Lambda(i + 1) = \Lambda(i) + 1$ unless $i + 1 \in \{|u|, |u| + |v|\}$.
+
+For $y \in [n']$, let $\blk(y) \in [k - 1]$ be the unique $e$ with
+$B'_e \le y < B'_{e + 1}$. Set $\mathcal{P}(s) = \{\blk(w'_{s - 1}), \blk(w'_s)\}$ for
+each excision seam
+$s \in \{|u|, |u| + |v|\}$ with $0 < s < 2n'$, and set
+$\mathcal{M} = \{\mathcal{P}(s) : s \in \{|u|, |u| + |v|\},\ 0 < s < 2n'\}$, so
+$|\mathcal{M}| \le 2$. If $g_e$ ($0 \le e < k - 2$) is word-bonded in $w'$, put
+$y_1 = g_e$ (corresponding to $x_1$, the last symbol of $\beta(b_e)$) and $y_2 = g_e + 1$
+(corresponding to $x_2$, the first symbol of $\beta(b_{e + 1})$), so
+$p_1(w', y_2) = p_1(w', y_1) + 1$, and moreover the index
+$s_2 := \max(p_2(w', y_1), p_2(w', y_2))$ equals $\min(p_2(w', y_1), p_2(w', y_2)) + 1$. If
+$s := p_1(w', y_2) \in \{|u|, |u| + |v|\}$ or $s := s_2 \in \{|u|, |u| + |v|\}$, then
+$0 < s < 2n'$ and $\{w'_{s - 1}, w'_s\} = \{y_1, y_2\}$, whence
+$\{e, e + 1\} = \mathcal{P}(s) \in \mathcal{M}$. Otherwise $\Lambda$ preserves adjacency
+of both pairs, yielding $p_1(w, x_2) = p_1(w, x_1) + 1$ and
+$|p_2(w, x_2) - p_2(w, x_1)| = 1$; since $w$ is leximin, Lemma~\ref{lem:leximin} forces
+$x_2 = x_1 + 1$, so $x_1$ is word-bonded in $w = W(S, \sigma)$, contradicting
+Lemma~\ref{lem:boundary}.
+
+Because $e \mapsto \{e, e + 1\}$ is injective on $\{0, \dots, k - 3\}$, at most
+$|\mathcal{M}| \le 2$ of the $k - 2$ indices $g_e$ are word-bonded in $w'$.
+By~\eqref{eq:kprime}, $k' + 2 \ge 1 + (k - 2) = k - 1$, and therefore
+$k \le k' + 3 \le (3(r - 1) - 2) + 3 = 3r - 2$.
+\end{proof}
+
+\subsection{Separated chords and the extremal $(3r - 2)$-block family}\label{subsec:extremal}
+
+\begin{lemma}[Separated-chord bound; \leandecl{pi\_ge\_of\_separated\_chords}{5413}]\label{lem:chords}
+Let $w$ be a general DOW over $\Sigma$. If $y_0, \dots, y_{r - 1} \in \Sigma$ satisfy
+$\cnt_w(y_i) = 2$ for all $i \in [r]$ and $p_2(w, y_i) < p_1(w, y_{i + 1})$ for all
+$0 \le i < r - 1$, then $\PI(w) \ge r$.
+\end{lemma}
+
+\begin{proof}
+Induct on $r \ge 0$, the case $r = 0$ being trivial. For $r \ge 1$, transitivity and
+$p_1(w, y_m) < p_2(w, y_m)$ give $p_2(w, y_i) < p_1(w, y_j)$ whenever $0 \le i < j < r$.
+Let $w \to w_1$ be the first step of an optimal reduction, with $w = u p v q z$,
+$w_1 = u v z$, $q \in \{p, p^R\}$, and $\PI(w_1) = \PI(w) - 1$. Any $y_i \in p$ occurs
+once in $p$ and once in $q$, so $p_1(w, y_i) < |u p| \le p_2(w, y_i)$; if $y_i, y_j \in p$
+with $i < j$, then $p_1(w, y_j) < |u p| \le p_2(w, y_i) < p_1(w, y_j)$, impossible. Thus
+$p$ contains at most one $y_i$. Omitting that symbol (or $y_0$ if none lies in $p$) leaves
+$r - 1$ pairwise separated symbols in $w_1$, so $\PI(w) = 1 + \PI(w_1) \ge r$.
+\end{proof}
+
+\begin{proposition}[Extremal full-flexibility family; \leandecl{two\_pow\_le\_top\_templateCount}{5941}]\label{prop:extremal}
+For every integer $h \ge 0$, define $W_{h + 1} = L_h R_h$ over $[3h + 1]$ of length
+$6h + 2$ by
+\[
+  L_h = (0) \prod_{j = 0}^{h - 1} (3j + 1,\, 3j + 2,\, 3j + 1,\, 3j + 3), \qquad
+  R_h = (0) \prod_{j = 0}^{h - 1} (3j + 2,\, 3j + 3),
+\]
+and for each $\delta = (\delta_0, \dots, \delta_{h - 1}) \in \{+, -\}^h$ define
+$\sigma^{(\delta)} \in \{+, -\}^{3h + 1}$ by $\sigma^{(\delta)}_{3j + 1} = \delta_j$ for
+$0 \le j < h$ and $\sigma^{(\delta)}_a = +$ for $a \not\equiv 1 \pmod{3}$. Then every
+$(W_{h + 1}, \sigma^{(\delta)})$ is a bond-free template of size $3h + 1$ with
+$\flex(\sigma^{(\delta)}) = 3h + 1$ and $\PItpl(W_{h + 1}, \sigma^{(\delta)}) = h + 1$.
+Consequently, $c^{(r)}_{3r - 2, 3r - 2} \ge 2^{r - 1}$ for every $r \ge 1$.
+\end{proposition}
+
+\begin{proof}
+Since $|L_h| = 4h + 1$ and $|R_h| = 2h + 1$, the occurrence pairs $(p_1, p_2)$ in
+$W_{h + 1}$ are $(0, 4h + 1)$ for $a = 0$, and $(4j + 1, 4j + 3)$,
+$(4j + 2, 4h + 2 + 2j)$, $(4j + 4, 4h + 3 + 2j)$ for $a = 3j + 1, 3j + 2, 3j + 3$
+($0 \le j < h$). Thus every symbol in $[3h + 1]$ occurs twice and $p_1(W_{h + 1}, a)$ is
+strictly increasing in $a$, giving $W_{h + 1} \in \mathcal{L}_{3h + 1}$ by
+Lemma~\ref{lem:leximin}. For consecutive symbols $(a, a + 1)$: if $a = 3j$, then
+$p_2(a) \ge 4h + 1$ and $p_2(a + 1) = 4j + 3 \le 4h - 1$, so $|p_2(a + 1) - p_2(a)| \ge 2$;
+if $a = 3j + 1$, then $p_2(a) \le 4h - 1$ and $p_2(a + 1) \ge 4h + 2$, so
+$|p_2(a + 1) - p_2(a)| \ge 3$; if $a = 3j + 2$, then $p_1(a + 1) = p_1(a) + 2$. Hence
+$(W_{h + 1}, \sigma^{(\delta)})$ is bond-free for all $\delta \in \{+, -\}^h$, with
+$\flex(\sigma^{(\delta)}) = 3h + 1$.
+
+In the base inflation $w = W(W_{h + 1}, \sigma^{(\delta)})$ (all block lengths equal
+to~$2$), deleting the $h$ jumper blocks $\beta(3j + 1)$ ($j = h - 1, \dots, 0$) uses $h$
+reductions and leaves $U U$, where $U = \prod_{a \in R_h} \beta(a)$, which reduces to
+$\varepsilon$ in one further repeat step; hence $\PI(w) \le h + 1$. Conversely, let
+$y_j = \beta(3j + 1)_0$ for $0 \le j < h$ and $y_h = \beta(3h)_0$. By~\eqref{eq:infl-pos},
+every $0 \le j < h$ satisfies
+$p_2(w, y_j) \le 2 p_2(W_{h + 1}, 3j + 1) + 1 = 8j + 7 < 8j + 8 \le p_1(w, y_{j + 1})$
+(since $p_1(W_{h + 1}, 3(j + 1) + 1) = 4j + 5$ for $j + 1 < h$ and
+$p_1(W_{h + 1}, 3h) = 4h$ for $j = h - 1$), so $\PI(w) \ge h + 1$ by
+Lemma~\ref{lem:chords}. Putting $r = h + 1$, the $2^{r - 1}$ distinct vectors
+$\sigma^{(\delta)}$ give $c^{(r)}_{3r - 2, 3r - 2} \ge 2^{r - 1}$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:poly}}\label{subsec:poly-proof}
+
+\begin{lemma}[Length fiber count; \leandecl{card\_validLengths}{5028}]\label{lem:fibers}
+For $k \ge 1$, $\sigma \in \mathcal{E}^k$ of flexibility $m = \flex(\sigma)$, and
+$n \ge 0$, the number of admissible vectors $\ell \in \Z_{\ge 1}^k$ for $\sigma$ with
+$\sum_{a \in [k]} \ell_a = n$ is $\mathbf{1}_{n = k}$ if $m = 0$, and
+$\mathbf{1}_{n \ge k + 1} \binom{n - k - 1}{m - 1}$ if $m \ge 1$.
+\end{lemma}
+
+\begin{proof}
+If $m = 0$, the sole admissible vector is $(1, \dots, 1)$ of sum~$k$. If $m \ge 1$, set
+$F = \{a \in [k] : \sigma_a \ne 0\}$ ($|F| = m$) and $f_a = \ell_a - 2 \ge 0$ for
+$a \in F$ (with $\ell_a = 1$ for $a \notin F$), so
+$\sum_{a \in [k]} \ell_a = k + m + \sum_{a \in F} f_a$. For $n < k + m$, the set is empty
+and $\mathbf{1}_{n \ge k + 1} \binom{n - k - 1}{m - 1} = 0$. For $n \ge k + m$ (so
+$n \ge k + 1$), stars and bars counts nonnegative $m$-tuples summing to $n - k - m$ as
+$\binom{(n - k - m) + m - 1}{m - 1} = \binom{n - k - 1}{m - 1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\textup{\ref{thm:poly}}]
+Fix $r \ge 1$. Part~(1) is Theorem~\ref{thm:bound}. For part~(2), if $n = 0$, then
+$\mathcal{L}_0 = \{\varepsilon\}$ has $\PI(\varepsilon) = 0 \ne r$, so both sides vanish;
+if $n \ge 1$, combining the bijection and scale invariance of Theorem~\ref{thm:factor}
+with part~(1), grouping templates by $k \in \{1, \dots, 3r - 2\}$ and
+$m = \flex(\sigma) \in \{0, \dots, k\}$ (\leandecl{templateCount}{5150}), and applying
+Lemma~\ref{lem:fibers} gives the displayed sum (\leandecl{countLeximinWithPI\_eq\_sum}{5161}).
+
+For part~(3), define
+$Q_{d, s}(x) = \frac{1}{d!} \prod_{i = 0}^{d - 1} (x - s - i) \in \Q[x]$
+(\leandecl{choosePoly}{5339}), which has degree~$d$, leading coefficient $1 / d!$
+(\leandecl{choosePoly\_natDegree\_and\_leading}{5374}), and satisfies
+$Q_{d, s}(n) = \binom{n - s}{d}$ for all integers $n \ge s$
+(\leandecl{choosePoly\_eval\_nat}{5342}), so
+$P_r(x) = \sum_{k = 1}^{3r - 2} \sum_{m = 1}^{k} c^{(r)}_{k, m} Q_{m - 1, k + 1}(x)$
+(\leandecl{piPoly}{5391}). Whenever $n \ge 3r - 1$, every $1 \le k \le 3r - 2$ satisfies
+$n \ne k$ and $n \ge k + 1$, so part~(2) gives $a_{n, r} = P_r(n)$
+(\leandecl{countLeximinWithPI\_eq\_piPoly}{5396}). Any $Q \in \Q[x]$ agreeing with $P_r$
+for all $n \ge 3r - 1$ gives $Q - P_r$ infinitely many roots, forcing $Q = P_r$. Finally,
+with $K = 3r - 2$, every term with $(k, m) \ne (K, K)$ has degree $m - 1 < K - 1 = 3r - 3$,
+while Proposition~\ref{prop:extremal} gives $c^{(r)}_{K, K} \ge 2^{r - 1} \ge 1$, so
+$\deg P_r = 3r - 3$ and
+$[x^{3r - 3}] P_r = c^{(r)}_{3r - 2, 3r - 2} / (3r - 3)! \ge 2^{r - 1} / (3r - 3)! > 0$
+(\leandecl{piPoly\_natDegree\_and\_leading}{5959},
+\leandecl{eventually\_polynomial\_countLeximinWithPI}{6044}).
+\end{proof}
+
+\begin{corollary}[Index-$1$ enumeration; \leandecl{countLeximinWithPI\_one}{6070}]\label{cor:one}
+We have $a_{0, 1} = 0$, $a_{1, 1} = 1$, and $a_{n, 1} = 2$ for every integer $n \ge 2$.
+\end{corollary}
+
+\begin{proof}
+At $r = 1$, $3r - 2 = 1$; the unique skeleton $11 \in \mathcal{L}_1$ has no bonds, giving
+$c^{(1)}_{1, 0} = 1$ (for $\sigma = (0)$) and $c^{(1)}_{1, 1} = 2$ (for $\sigma = (+)$ and
+$(-)$), so Theorem~\ref{thm:poly}(2) yields
+$a_{n, 1} = \mathbf{1}_{n = 1} + 2\,\mathbf{1}_{n \ge 2}$.
+\end{proof}
+
+\section{Exact Classification for Index 2 and Proof of Conjecture~\ref{conj:crwh}}\label{sec:two}
+
+\subsection{Skeleton-level characterization of index-$2$ templates}\label{subsec:crit2}
+
+By Proposition~\ref{prop:blkdel}(3), $c^{(2)}_{1, m} = 0$ for all~$m$. For $k \ge 2$, we
+characterize $\PItpl(S, \sigma) = 2$ directly on $(S, \sigma)$
+(\leandecl{deletesToPI1}{6141}).
+
+\begin{lemma}[Skeleton-level index-$2$ criterion; \leandecl{templatePI\_eq\_two\_iff}{6507}]\label{lem:crit2}
+Let $(S, \sigma)$ be a bond-free ternary-signed template of size $k \ge 2$. Then
+$\PItpl(S, \sigma) = 2$ if and only if there exists $j \in [k]$ such that, writing
+$S \setminus j = U V$ with $|U| = |V| = k - 1$ for the subword deleting both copies of $j$,
+either:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+  \item $U = V$ and $\sigma_a \ne -$ for all $a \in [k] \setminus \{j\}$
+    \textup{(}repeat deletion\textup{)}; or
+  \item $U = V^R$ and $\sigma_a \ne +$ for all $a \in [k] \setminus \{j\}$
+    \textup{(}return deletion\textup{)}.
+\end{enumerate}
+In both cases, $U = (b_0, \dots, b_{k - 2})$ lists $[k] \setminus \{j\}$ in increasing
+order, and $S$ is obtained from $U U$ or $U U^R$ \textup{(}\leandecl{baseOuter}{6998}\textup{)}
+by inserting two copies of $j$ at gaps $0 \le i_1 \le i_2 \le 2(k - 1)$
+\textup{(}\leandecl{insertPair}{6994}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Since $k \ge 2$, every $d = W(S, \sigma) \setminus j$ is nonempty ($\PI(d) \ge 1$), so
+Proposition~\ref{prop:blkdel}(3) and Lemma~\ref{lem:red}(2) give $\PItpl(S, \sigma) = 2$
+iff some $j \in [k]$ yields $d = p q$ with $p \ne \varepsilon$ and $q \in \{p, p^R\}$.
+
+If $d = p q$ with $q \in \{p, p^R\}$, every symbol of $d$ appears once in $p$ and once in
+$q$. Projecting $d$ onto the first symbols $\beta(a)_0$ ($a \ne j$) and relabeling
+$\beta(a)_0 \mapsto a$ commutes with concatenation and reversal and sends $d$ to
+$S \setminus j = U V$ with $|U| = |V| = k - 1$. If $q = p$, then $U = V$, and every
+$x \in p$ has $p_2(d, x) = |p| + p_1(p, x)$, prohibiting any $\sigma_a = -$ ($a \ne j$),
+whose pair $(x_0, x_1) = \beta(a)$ has $p_1(d, x_0) < p_1(d, x_1)$ and
+$p_2(d, x_1) < p_2(d, x_0)$. If $q = p^R$, then $U = V^R$, and every $x \in p$ has
+$p_2(d, x) = 2 |p| - 1 - p_1(p, x)$, prohibiting any $\sigma_a = +$ ($a \ne j$).
+
+Conversely, set $p = \prod_{a \in U} \beta(a) \ne \varepsilon$. In case~(i), both copies of
+each $a \ne j$ emit $\beta(a)$, so $d = p p$. In case~(ii), all occurrences in $U$ are
+first occurrences (emitting $\beta(a)$) and all in $V = U^R$ are second occurrences
+(emitting $\beta(a)^R$, since $\beta(a) = \beta(a)^R$ when $\sigma_a = 0$), so
+$d = p p^R$. Finally, Lemma~\ref{lem:leximin} forces $U$ to be strictly increasing, and
+writing $S = u [j] v [j] z$ inserts $j$ into $S \setminus j = u v z$ at gaps $i_1 = |u|$
+and $i_2 = |u| + |v|$.
+\end{proof}
+
+\begin{corollary}[Boundary-hitting rule]\label{cor:hit}
+In Lemma~\textup{\ref{lem:crit2}}, for every $0 \le e < k - 2$, we have
+$\{i_1, i_2\} \cap \{e + 1, k + e\} \ne \varnothing$ in the repeat case $S \setminus j = U U$,
+and $\{i_1, i_2\} \cap \{e + 1, 2k - 3 - e\} \ne \varnothing$ in the return case
+$S \setminus j = U U^R$.
+\end{corollary}
+
+\begin{proof}
+In $U U$ (respectively, $U U^R$), the consecutive symbols $b_e, b_{e + 1}$ of $U$ meet at
+gaps $e + 1$ and $k + e$ (respectively, $e + 1$ and $2k - 3 - e$). If both $i_1$ and $i_2$
+avoid those two gaps, then $b_e$ and $b_{e + 1}$ stay adjacent in both occurrences in $S$
+(forcing $b_{e + 1} = b_e + 1$ since $S \in \mathcal{L}_k$), and $\sigma_{b_e},
+\sigma_{b_{e + 1}} \ne -$ (or $\ne +$) makes $b_e$ an oriented bond of $(S, \sigma)$,
+contradicting bond-freeness. (For $k \ge 5$, there are $k - 2 \ge 3$ disjoint gap pairs,
+directly recovering $c^{(2)}_{k, m} = 0$.)
+\end{proof}
+
+\subsection{Complete enumeration of the $19$ skeletons and $275$ templates}\label{subsec:enum}
+
+For each $S \in \mathcal{L}_k$, define its flexibility polynomial
+\[
+  F_S(t) = \sum_{\substack{\sigma \in \mathcal{E}^k \text{ bond-free} \\
+    \PItpl(S, \sigma) = 2}} t^{\flex(\sigma)}, \qquad
+  F_k(t) = \sum_{S \in \mathcal{L}_k} F_S(t) = \sum_{m = 0}^{k} c^{(2)}_{k, m} t^m,
+\]
+so $0$ has weight~$1$ and each of $+, -$ has weight~$t$. Skeletons below are written over
+$\{1, \dots, k\}$ (\leandecl{skeletons2}{7130}, \leandecl{skeletons3}{7134},
+\leandecl{skeletons4}{7140}, \leandecl{countSignsOnSkeletons}{7237}).
+
+\begin{proposition}[Size $k = 2$]\label{prop:k2}
+All $3$ skeletons in $\mathcal{L}_2$ contribute, giving
+$F_2(t) = (1 + 2t)^2 + 2(2t + 3t^2) = 1 + 8 t + 10 t^2$ and
+$(c^{(2)}_{2, 0}, c^{(2)}_{2, 1}, c^{(2)}_{2, 2}) = (1, 8, 10)$.
+\end{proposition}
+
+\begin{proof}
+Here $\mathcal{L}_2 = \{1122, 1212, 1221\}$. Deleting $2$ always leaves $11$, satisfying
+Lemma~\ref{lem:crit2} for every $\sigma_1 \in \mathcal{E}$ (repeat if $\sigma_1 \ne -$,
+return if $\sigma_1 \ne +$), so only bond-freeness constrains $\sigma$: $1122$ has no bond
+and yields $(1 + 2t)^2 = 1 + 4t + 4t^2$; $1212$ forbids $\sigma_1, \sigma_2 \in \{0, +\}$
+and yields $(1 + 2t)^2 - (1 + t)^2 = 2t + 3t^2$; and $1221$ forbids
+$\sigma_1, \sigma_2 \in \{0, -\}$ and yields $2t + 3t^2$. Summing gives
+$1 + 8t + 10t^2$.
+\end{proof}
+
+\begin{proposition}[Size $k = 3$]\label{prop:k3}
+Exactly $10$ skeletons in $\mathcal{L}_3$ contribute, giving
+\[
+  F_3(t) = 2(1 + t)^2(1 + 3t) + 2(1 + t)^2(1 + 4t) + 4(1 + t)(2t + 3t^2) + 2t(1 + t)^2
+    = 4 + 32 t + 56 t^2 + 28 t^3,
+\]
+so $(c^{(2)}_{3, 0}, c^{(2)}_{3, 1}, c^{(2)}_{3, 2}, c^{(2)}_{3, 3}) = (4, 32, 56, 28)$.
+\end{proposition}
+
+\begin{proof}
+For $k = 3$, both $X Y X Y$ and $X Y Y X$ have the single internal boundary set $\{1, 3\}$,
+met by the $9$ gap pairs $(0, 1)$, $(0, 3)$, $(1, 1)$, $(1, 2)$, $(1, 3)$, $(1, 4)$,
+$(2, 3)$, $(3, 3)$, $(3, 4)$ in $0 \le i_1 \le i_2 \le 4$. Inserting $d$ and relabeling to
+$\mathcal{L}_3$ gives $121323$, $123213$, $122313$, $123231$, $123123$, $123132$, $123132$,
+$121332$, $121323$ (from $X Y X Y$) and $121332$, $123231$, $122331$, $123213$, $123321$,
+$123312$, $123312$, $122313$, $122331$ (from $X Y Y X$), whose union consists of $10$
+skeletons in four classes:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item \emph{Bondless same-type} $\{121323, 122331\}$: no potential bonds. For $121323$,
+    valid deletions are $S \setminus 1 = 2323$ and $S \setminus 3 = 1212$ (not
+    $S \setminus 2 = 1133$), requiring $\sigma_2 \ne -$ and
+    $(\sigma_1, \sigma_3) \ne (-, -)$, so
+    $F_{121323}(t) = (1 + t)((1 + 2t)^2 - t^2) = (1 + t)^2(1 + 3t) = 1 + 5t + 7t^2 + 3t^3$.
+    For $122331$, deletions $S \setminus 2 = 1331$ and $S \setminus 3 = 1221$ require
+    $\sigma_1 \ne +$ and $(\sigma_2, \sigma_3) \ne (+, +)$, giving the same polynomial.
+  \item \emph{Bondless mixed-type} $\{121332, 122313\}$: no potential bonds. For $121332$,
+    deletions $S \setminus 1 = 2332$ and $S \setminus 3 = 1212$ require
+    ($\sigma_1, \sigma_2 \ne -$) or ($\sigma_2, \sigma_3 \ne +$); splitting by
+    $\sigma_2 \in \{0, +, -\}$ yields
+    $F_{121332}(t) = ((1 + 2t)^2 - t^2) + 2t(1 + t)(1 + 2t) = (1 + t)^2(1 + 4t) =
+    1 + 6t + 9t^2 + 4t^3$. For $122313$, deletions $S \setminus 2 = 1313$ and
+    $S \setminus 3 = 1221$ (pivot $\sigma_1$) yield the same polynomial.
+  \item \emph{Single-bond} $\{123132, 123213, 123231, 123312\}$: for $123132$, a potential
+    $-$ bond on $(2, 3)$ forbids $\sigma_2, \sigma_3 \in \{0, -\}$ (hence blocks
+    $S \setminus 1 = 2332$), while $S \setminus 2 = 1313$ and $S \setminus 3 = 1212$ give
+    $\sigma_1 \ne -$ and $(\sigma_2, \sigma_3) \in \{(+, 0), (0, +), (+, +), (+, -),
+    (-, +)\}$, so $F_{123132}(t) = (1 + t)(2t + 3t^2) = 2t + 5t^2 + 3t^3$. Analogously,
+    $123213$ ($-$ bond on $(1, 2)$, $\sigma_3 \ne -$), $123231$ ($+$ bond on $(2, 3)$,
+    $\sigma_1 \ne +$), and $123312$ ($+$ bond on $(1, 2)$, $\sigma_3 \ne +$) each have
+    $F_S(t) = 2t + 5t^2 + 3t^3$.
+  \item \emph{Double-bond} $\{123123, 123321\}$: for $123123$, potential $+$ bonds on
+    $(1, 2)$ and $(2, 3)$ block $S \setminus 1$ and $S \setminus 3$, leaving only
+    $S \setminus 2 = 1313$ with $\sigma_2 = -$ and $\sigma_1, \sigma_3 \in \{0, +\}$, so
+    $F_{123123}(t) = t(1 + t)^2 = t + 2t^2 + t^3$; symmetrically, $123321$ has
+    $\sigma_2 = +$ and $\sigma_1, \sigma_3 \in \{0, -\}$, giving $t + 2t^2 + t^3$.
+\end{enumerate}
+Summing all $10$ polynomials gives $F_3(t) = 4 + 32t + 56t^2 + 28t^3$.
+\end{proof}
+
+\begin{proposition}[Size $k = 4$]\label{prop:k4}
+Exactly $6$ skeletons in $\mathcal{L}_4$ contribute, giving
+\[
+  F_4(t) = 4(1 + t)^3(1 + 2t) + 2(1 + t)^2(2t + 3t^2)
+    = 4 + 24 t + 50 t^2 + 44 t^3 + 14 t^4,
+\]
+so $(c^{(2)}_{4, 0}, c^{(2)}_{4, 1}, c^{(2)}_{4, 2}, c^{(2)}_{4, 3}, c^{(2)}_{4, 4}) =
+(4, 24, 50, 44, 14)$.
+\end{proposition}
+
+\begin{proof}
+For $k = 4$ and $X Y Z X Y Z$, Corollary~\ref{cor:hit} requires $\{i_1, i_2\}$ to hit both
+$\{1, 4\}$ and $\{2, 5\}$, giving four pairs $(1, 2)$, $(4, 5)$, $(1, 5)$, $(2, 4)$ and
+three skeletons: $12324134$ ($d = 2$), $12314243$ ($d = 4$), and $12341324$ (from $(1, 5)$
+with $d = 2$ and $(2, 4)$ with $d = 3$). For $X Y Z Z Y X$, $\{i_1, i_2\}$ must hit both
+$\{1, 5\}$ and $\{2, 4\}$, giving $(1, 2)$, $(4, 5)$, $(1, 4)$, $(2, 5)$ and three
+skeletons: $12324431$ ($d = 2$), $12334241$ ($d = 4$), and $12344231$ (from $(1, 4)$ with
+$d = 2$ and $(2, 5)$ with $d = 3$). These $6$ skeletons form two classes:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+  \item \emph{Bondless single-deletion} $\{12324134, 12314243, 12324431, 12334241\}$: none
+    has a potential bond, and each admits the unique valid deletion $j = d$, so
+    $\sigma_d \in \mathcal{E}$ is free and the other three coordinates lie in $\{0, +\}$
+    (first two) or $\{0, -\}$ (last two), yielding
+    $F_S(t) = (1 + t)^3(1 + 2t) = 1 + 5t + 9t^2 + 7t^3 + 2t^4$ for each.
+  \item \emph{Cross-separated single-bond} $\{12341324, 12344231\}$: for $12341324$, the
+    sole potential bond is a $-$ bond on $(2, 3)$, and the valid deletions are the repeats
+    $S \setminus 2 = 134134$ and $S \setminus 3 = 124124$, forcing
+    $\sigma_1, \sigma_4 \in \{0, +\}$ and $(\sigma_2, \sigma_3) \in
+    \{(+, 0), (0, +), (+, +), (+, -), (-, +)\}$, so
+    $F_{12341324}(t) = (1 + t)^2(2t + 3t^2) = 2t + 7t^2 + 8t^3 + 3t^4$. Symmetrically,
+    $12344231$ ($+$ bond on $(2, 3)$, returns $S \setminus 2 = 134431$ and
+    $S \setminus 3 = 124421$) has $F_{12344231}(t) = 2t + 7t^2 + 8t^3 + 3t^4$.
+\end{enumerate}
+Summing gives $F_4(t) = 4 + 24t + 50t^2 + 44t^3 + 14t^4$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:two} and generating function}\label{subsec:two-proof}
+
+\begin{proof}[Proof of Theorem~\textup{\ref{thm:two}(1)} and Conjecture~\textup{\ref{conj:crwh}}]
+Substituting $c^{(2)}_{1, m} = 0$ and Propositions~\ref{prop:k2}--\ref{prop:k4} into
+Theorem~\ref{thm:poly}(2) at $r = 2$ gives, for every integer $n \ge 0$
+(\leandecl{countLeximinWithPI\_two\_binomial}{7454}),
+\begin{equation}\label{eq:a2-binom}
+\begin{aligned}
+  a_{n, 2} =\;& \mathbf{1}_{n = 2}
+    + \mathbf{1}_{n \ge 3}\left(8 + 10 \binom{n - 3}{1}\right) \\
+  &+ 4\,\mathbf{1}_{n = 3}
+    + \mathbf{1}_{n \ge 4}\left(32 + 56 \binom{n - 4}{1} + 28 \binom{n - 4}{2}\right) \\
+  &+ 4\,\mathbf{1}_{n = 4}
+    + \mathbf{1}_{n \ge 5}\left(24 + 50 \binom{n - 5}{1} + 44 \binom{n - 5}{2}
+      + 14 \binom{n - 5}{3}\right).
+\end{aligned}
+\end{equation}
+Let $P(n) = \frac{7}{3} n^3 - 6 n^2 - \frac{7}{3} n + 10$. For $0 \le n \le 4$,
+equation~\eqref{eq:a2-binom} gives $a_{0, 2} = 0$, $a_{1, 2} = 0$, $a_{2, 2} = 1$ (from
+$1122$ with $\sigma = (0, 0)$), $a_{3, 2} = 8 + 4 = 12 = 63 - 54 - 7 + 10 = P(3)$, and
+$a_{4, 2} = (8 + 10) + 32 + 4 = 54 = \frac{448}{3} - 96 - \frac{28}{3} + 10 = P(4)$. For
+every integer $n \ge 5$, expanding the three strata in~\eqref{eq:a2-binom} yields
+$8 + 10(n - 3) = 10 n - 22$ for $k = 2$,
+\[
+  32 + 56(n - 4) + 14(n - 4)(n - 5)
+    = 32 + (56 n - 224) + (14 n^2 - 126 n + 280) = 14 n^2 - 70 n + 88
+\]
+for $k = 3$, and (putting $u = n - 5$)
+\begin{align*}
+  24 + 50 u + 22 u(u - 1) + \frac{7}{3} u(u - 1)(u - 2)
+    &= \frac{7}{3} u^3 + 15 u^2 + \frac{98}{3} u + 24 \\
+    &= \frac{7}{3} n^3 - 20 n^2 + \frac{173}{3} n - 56
+\end{align*}
+for $k = 4$. Adding all three contributions gives
+\[
+  a_{n, 2} = \frac{7}{3} n^3 + (14 - 20) n^2
+    + \left(10 - 70 + \frac{173}{3}\right) n + (-22 + 88 - 56)
+    = \frac{7}{3} n^3 - 6 n^2 - \frac{7}{3} n + 10 = P(n)
+\]
+for all $n \ge 5$, and hence for all $n \ge 3$ (\leandecl{arxiv\_2612\_00880}{7502}).
+Clearing denominators yields $3 a_{n, 2} + 18 n^2 + 7 n = 7 n^3 + 30$
+(\leandecl{countLeximinWithPI\_two\_mul\_three}{7532}), and uniqueness in
+Theorem~\ref{thm:poly}(3) yields $P_2(x) = \frac{7}{3} x^3 - 6 x^2 - \frac{7}{3} x + 10$
+(\leandecl{piPoly\_two\_eq}{7540}).
+\end{proof}
+
+\begin{proposition}[Partial-sum and generating function identity]\label{prop:genfun}
+For every $x \in \Q \setminus \{1\}$ and $N \ge 3$
+\textup{(}\leandecl{countLeximinWithPI\_two\_genfun}{7565}\textup{)}, write
+$\Delta a_N = a_{N + 1, 2} - a_{N, 2}$ and
+$\Delta^2 a_N = a_{N + 2, 2} - 2 a_{N + 1, 2} + a_{N, 2}$, and set
+\[
+  R_N(x) = a_{N, 2} (1 - x)^3 + (\Delta a_N) x (1 - x)^2
+    + (\Delta^2 a_N) x^2 (1 - x) + 14 x^3.
+\]
+Then
+\[
+  \sum_{n = 0}^{N - 1} a_{n, 2} x^n
+    - \left(x^2 + \frac{2 x^3 (6 + 3 x - 2 x^2)}{(1 - x)^4}\right)
+    = -\frac{x^N R_N(x)}{(1 - x)^4}.
+\]
+Consequently, $\sum_{n \ge 0} a_{n, 2} x^n = x^2 + 2 x^3 (6 + 3 x - 2 x^2) / (1 - x)^4$
+in $\Q[[x]]$ and analytically for $|x| < 1$.
+\end{proposition}
+
+\begin{proof}
+Induct on $N \ge 3$. At $N = 3$, $(a_{n, 2})_{n = 0}^{5} = (0, 0, 1, 12, 54, 140)$ gives
+$\sum_{n = 0}^{2} a_{n, 2} x^n = x^2$, $\Delta a_3 = 42$, $\Delta^2 a_3 = 44$, and
+$R_3(x) = 12(1 - x)^3 + 42 x (1 - x)^2 + 44 x^2 (1 - x) + 14 x^3 = 12 + 6 x - 4 x^2 =
+2(6 + 3 x - 2 x^2)$. For the step $N \to N + 1$ ($N \ge 3$), Theorem~\ref{thm:two}(1) gives
+constant third difference $\Delta^3 a_N = \Delta^2 a_{N + 1} - \Delta^2 a_N =
+6 \cdot \frac{7}{3} = 14$, so $\Delta a_{N + 1} = \Delta a_N + \Delta^2 a_N$,
+$\Delta^2 a_{N + 1} = \Delta^2 a_N + 14$, and
+\begin{align*}
+  R_N(x) - a_{N, 2} (1 - x)^4
+    &= x\bigl[a_{N, 2}(1 - x)^3 + (\Delta a_N)(1 - x)^2 + (\Delta^2 a_N) x (1 - x)
+      + 14 x^2\bigr] \\
+    &= x\bigl[(a_{N, 2} + \Delta a_N)(1 - x)^3
+      + (\Delta a_N + \Delta^2 a_N) x (1 - x)^2 \\
+    &\qquad\quad + (\Delta^2 a_N + 14) x^2 (1 - x) + 14 x^3\bigr] = x R_{N + 1}(x).
+\end{align*}
+Adding $a_{N, 2} x^N$ to the induction hypothesis gives
+$-x^{N + 1} R_{N + 1}(x) / (1 - x)^4$. Since $x^N R_N(x)$ has valuation $\ge N$ in $\Q[[x]]$
+and $R_N(x) = O(N^3)$ forces $x^N R_N(x) \to 0$ as $N \to \infty$ for $|x| < 1$,
+Theorem~\ref{thm:two}(2) follows.
+\end{proof}
+
+\begin{remark}\label{rem:ogf}
+Substituting $t = x / (1 - x)$ into the index-$r$ flexibility polynomials
+$F^{(r)}_k(t) = \sum_{m = 0}^{k} c^{(r)}_{k, m} t^m$ ($1 \le k \le 3r - 2$) expresses
+$\sum_{n \ge 0} a_{n, r} x^n = \sum_{k = 1}^{3r - 2} x^k F^{(r)}_k(x / (1 - x))$ for every
+fixed $r \ge 1$ as a rational function $Q_r(x) / (1 - x)^{3r - 2}$ with $Q_r \in \Z[x]$ and
+$\deg Q_r \le 6r - 4$ (as a rigid block contributes $x$ and a flexible block contributes
+$x^2 / (1 - x) = x t$). At $r = 2$ this directly recovers Proposition~\ref{prop:genfun},
+and Table~\ref{tab:values} records the stratum decomposition of $a_{n, 2}$ for
+$0 \le n \le 12$, matching~\cite[Table~1]{CRWH26} for $2 \le n \le 9$; at $r = 3$,
+Theorem~\ref{thm:poly} shows that $a_{n, 3}$ equals a unique degree-$6$ polynomial
+$P_3(n) \in \Q[n]$ for all $n \ge 8$.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values of $a_{n, 2}$ and their stratum decomposition across skeleton sizes
+$k \in \{2, 3, 4\}$ for $0 \le n \le 12$.}
+\label{tab:values}
+\begin{tabular}{rrrrr}
+\toprule
+$n$ & $k = 2$ & $k = 3$ & $k = 4$ & $a_{n, 2}$ \\
+\midrule
+$0$ & $0$ & $0$ & $0$ & $0$ \\
+$1$ & $0$ & $0$ & $0$ & $0$ \\
+$2$ & $1$ & $0$ & $0$ & $1$ \\
+$3$ & $8$ & $4$ & $0$ & $12$ \\
+$4$ & $18$ & $32$ & $4$ & $54$ \\
+$5$ & $28$ & $88$ & $24$ & $140$ \\
+$6$ & $38$ & $172$ & $74$ & $284$ \\
+$7$ & $48$ & $284$ & $168$ & $500$ \\
+$8$ & $58$ & $424$ & $320$ & $802$ \\
+$9$ & $68$ & $592$ & $544$ & $1204$ \\
+$10$ & $78$ & $788$ & $854$ & $1720$ \\
+$11$ & $88$ & $1012$ & $1264$ & $2364$ \\
+$12$ & $98$ & $1264$ & $1788$ & $3150$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification in Lean~4}\label{sec:lean}
+
+Every definition, lemma, proposition, corollary, and theorem of this paper has been
+formalized and verified without gaps in the single self-contained Lean~4 module
+\texttt{Arxiv261200880.lean} ($7{,}597$ lines, namespace \texttt{Arxiv261200880}) over
+twenty Mathlib imports. The development contains zero \texttt{sorry} placeholders, zero
+\texttt{native\_decide} calls, zero heartbeat overrides, and zero custom axioms: every
+exported declaration depends solely on the standard foundational axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}, and all twelve standalone theorem
+statements in \texttt{Challenge.lean} pass independent kernel verification against
+\texttt{Solution.lean}. For the finite enumeration of index-$2$ templates across
+$k \in \{2, 3, 4\}$ in Propositions~\ref{prop:k2}--\ref{prop:k4}, the Boolean predicates
+\leandecl{isLeximinBool}{6935}, \leandecl{isBondFreeBool}{6952}, and
+\leandecl{hasPI1DeletionBool}{6976} are proved equivalent to their propositional
+counterparts (\leandecl{isLeximinBool\_eq\_true\_iff}{6940},
+\leandecl{isBondFreeBool\_eq\_true\_iff}{6962},
+\leandecl{hasPI1DeletionBool\_eq\_true\_iff}{6984}) and evaluated inside the Lean kernel
+via \texttt{decide}. Table~\ref{tab:lean} records the principal Lean declarations and their
+line numbers in \texttt{Arxiv261200880.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal declarations in \texttt{Arxiv261200880.lean} (namespace
+\texttt{Arxiv261200880}).}
+\label{tab:lean}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lll}
+\toprule
+Declaration & Line & Mathematical content \\
+\midrule
+\texttt{patternRecurrenceIndex} & \texttt{\#L94} & Def.~\ref{def:red}: $\PI(w) = \min\{t : w \to^t \varepsilon\}$ \\
+\texttt{countLeximinWithPI} & \texttt{\#L98} & Def.~\ref{def:red}: $a_{n, r} = |\{w \in \mathcal{L}_n : \PI(w) = r\}|$ \\
+\texttt{maximal\_reduction\_optimal} & \texttt{\#L626} & Prop.~\ref{prop:maximal}: optimal maximal sequences \\
+\texttt{pi\_clonePlus} & \texttt{\#L1931} & Thm.~\ref{thm:twin}(1): co-oriented twin invariance \\
+\texttt{pi\_cloneMinus} & \texttt{\#L1951} & Thm.~\ref{thm:twin}(2): anti-oriented twin invariance \\
+\texttt{Template} & \texttt{\#L2094} & Def.~\ref{def:bondfree}: bond-free template $(S, \sigma)$ \\
+\texttt{leximin\_factorization\_equiv} & \texttt{\#L3784} & Thm.~\ref{thm:factor}: bijection onto $\mathcal{L}_n$ \\
+\texttt{patternRecurrenceIndex\_inflate} & \texttt{\#L4011} & Thm.~\ref{thm:factor}: scale invariance of $\PI$ \\
+\texttt{templatePI\_eq\_succ\_min} & \texttt{\#L4353} & Prop.~\ref{prop:blkdel}(3): block-deletion recurrence \\
+\texttt{template\_size\_le} & \texttt{\#L4423} & Thm.~\ref{thm:bound}: sharp bound $k \le 3r - 2$ \\
+\texttt{countLeximinWithPI\_eq\_sum} & \texttt{\#L5161} & Thm.~\ref{thm:poly}(2): master binomial formula \\
+\texttt{countLeximinWithPI\_eq\_piPoly} & \texttt{\#L5396} & Thm.~\ref{thm:poly}(3): $a_{n, r} = P_r(n)$ for $n \ge 3r - 1$ \\
+\texttt{two\_pow\_le\_top\_templateCount} & \texttt{\#L5941} & Prop.~\ref{prop:extremal}: $c^{(r)}_{3r - 2, 3r - 2} \ge 2^{r - 1}$ \\
+\texttt{eventually\_polynomial\_countLeximinWithPI} & \texttt{\#L6044} & Thm.~\ref{thm:poly}(3): unique $P_r$, $\deg P_r = 3r - 3$ \\
+\texttt{countLeximinWithPI\_one} & \texttt{\#L6070} & Cor.~\ref{cor:one}: $a_{0, 1} = 0$, $a_{1, 1} = 1$, $a_{n, 1} = 2$ \\
+\texttt{templatePI\_eq\_two\_iff} & \texttt{\#L6507} & Lem.~\ref{lem:crit2}: index-$2$ skeleton criterion \\
+\texttt{countLeximinWithPI\_two\_binomial} & \texttt{\#L7454} & Thm.~\ref{thm:two}, \eqref{eq:a2-binom}: $275$-template expansion \\
+\texttt{countLeximinWithPI\_two\_small} & \texttt{\#L7495} & Thm.~\ref{thm:two}(1): $a_{0, 2} = a_{1, 2} = 0$, $a_{2, 2} = 1$ \\
+\texttt{arxiv\_2612\_00880} & \texttt{\#L7502} & Thm.~\ref{thm:two}(1): Conjecture~\ref{conj:crwh} for all $n \ge 3$ \\
+\texttt{countLeximinWithPI\_two\_mul\_three} & \texttt{\#L7532} & Thm.~\ref{thm:two}(1): $3 a_{n, 2} + 18 n^2 + 7 n = 7 n^3 + 30$ \\
+\texttt{piPoly\_two\_eq} & \texttt{\#L7540} & Thm.~\ref{thm:two}(1): closed form of $P_2 \in \Q[x]$ \\
+\texttt{countLeximinWithPI\_two\_genfun} & \texttt{\#L7565} & Prop.~\ref{prop:genfun}: exact OGF partial-sum identity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{CRWH26}
+
+\bibitem[Arr14]{Arr14}
+R.~C. Arredondo, \emph{Properties of Graphs Used to Model DNA Recombination}, M.A. thesis,
+University of South Florida, 2014, \url{https://digitalcommons.usf.edu/etd/4979/}.
+
+\bibitem[BKC+16]{BKC+16}
+J.~Burns, D.~Kukushkin, X.~Chen, L.~F. Landweber, M.~Saito, and N.~Jonoska,
+\emph{Recurring patterns among scrambled genes in the encrypted genome of the ciliate
+Oxytricha trifallax}, J. Theoret. Biol. \textbf{410} (2016), 171--180,
+\href{https://doi.org/10.1016/j.jtbi.2016.08.038}{doi:10.1016/j.jtbi.2016.08.038}.
+
+\bibitem[CBG+14]{CBG+14}
+X.~Chen, J.~R. Bracht, A.~D. Goldman, E.~Dolzhenko, D.~M. Clay, E.~C. Swart,
+D.~H. Perlman, T.~G. Doak, A.~Stuart, C.~T. Amemiya, R.~P. Sebra, and L.~F. Landweber,
+\emph{The architecture of a scrambled genome reveals massive levels of genomic
+rearrangement during development}, Cell \textbf{158} (2014), no.~5, 1187--1198,
+\href{https://doi.org/10.1016/j.cell.2014.07.034}{doi:10.1016/j.cell.2014.07.034}.
+
+\bibitem[CRWH26]{CRWH26}
+Tristan Cohen-Rider, Manda Riehl, and Kaelin Wang Hu, \emph{Pattern Recurrence Indices of
+Double Occurrence Words}, preprint (2026), arXiv:2612.00880v1,
+\url{https://arxiv.org/abs/2612.00880v1}.
+
+\bibitem[CFJ+20]{CFJ+20}
+D.~A. Cruz, M.~M. Ferrari, N.~Jonoska, L.~Nabergall, and M.~Saito, \emph{Insertions
+yielding equivalent double occurrence words}, Fund. Inform. \textbf{171} (2020), no.~1--4,
+113--132, \href{https://doi.org/10.3233/FI-2020-1875}{doi:10.3233/FI-2020-1875}
+(preprint arXiv:1811.11739).
+
+\bibitem[FGFS23]{FGFS23}
+L.~Fajardo G\'omez, M.~M. Ferrari, N.~Jonoska, and M.~Saito, \emph{Betti numbers of
+prodsimplicial complexes for directed graphs with applications to word reductions},
+preprint (2023), arXiv:2305.05818, \url{https://arxiv.org/abs/2305.05818}.
+
+\bibitem[He26]{He26}
+Z.~He, \emph{The normalized recurrence index of a uniform double-occurrence word tends to
+one}, Zenodo preprint (2026),
+\href{https://doi.org/10.5281/zenodo.24767667}{doi:10.5281/zenodo.24767667}.
+
+\bibitem[JNS17]{JNS17}
+N.~Jonoska, L.~Nabergall, and M.~Saito, \emph{Patterns and distances in words related to
+DNA rearrangement}, Fund. Inform. \textbf{154} (2017), no.~1--4, 225--238,
+\href{https://doi.org/10.3233/FI-2017-1563}{doi:10.3233/FI-2017-1563}.
+
+\bibitem[JSKM20]{JSKM20}
+N.~Jonoska, M.~Saito, H.~Kim, and B.~Mostowski, \emph{Symbol separation in double
+occurrence words}, Internat. J. Found. Comput. Sci. \textbf{31} (2020), no.~7, 915--928,
+\href{https://doi.org/10.1142/S0129054120500343}{doi:10.1142/S0129054120500343}.
+
+\bibitem[Nab17]{Nab17}
+L.~Nabergall, \emph{Patterns in Words Related to DNA Rearrangements}, M.A. thesis,
+University of South Florida, 2017, \url{https://digitalcommons.usf.edu/etd/6912/}.
+
+\end{thebibliography}
+
+\end{document}

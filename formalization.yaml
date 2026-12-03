@@ -1,0 +1,205 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Ternary-Signed Block Factorization and Exact Enumeration of Double Occurrence Words by Pattern Recurrence Index (arXiv:2612.00880)"
+  description: >-
+    Lean 4 resolution of Conjecture 6.1 and the Section 7 fixed-index
+    enumeration problem of Tristan Cohen-Rider, Manda Riehl, and Kaelin Wang Hu
+    (Pattern Recurrence Indices of Double Occurrence Words, arXiv:2612.00880,
+    2026), with companion AMS LaTeX paper in paper/arxiv_2612_00880.tex.
+    Introduces a unique bond-free ternary-signed block factorization for all
+    leximin double occurrence words, proves oriented twin-cloning invariance of
+    the pattern recurrence index and the sharp template-size bound k <= 3r - 2,
+    establishes that for every fixed r >= 1 the index-r count a_{n, r} equals a
+    unique polynomial P_r(n) in Q[x] of exact degree 3r - 3 and leading
+    coefficient >= 2^(r - 1) / (3r - 3)! > 0 for all n >= 3r - 1, and classifies
+    all 19 skeletons and 275 bond-free ternary-signed templates of index 2 to
+    prove a_{n, 2} = (7 / 3) n^3 - 6 n^2 - (7 / 3) n + 10 for every n >= 3
+    together with the exact rational ordinary generating function
+    x^2 + 2 x^3 (6 + 3 x - 2 x^2) / (1 - x)^4.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["cs.DM", "math.CO"]
+  msc2020: ["05A15", "68R15", "05A05", "05A19", "92D20"]
+
+sources:
+  - title: "Ternary-Signed Block Factorization and Exact Enumeration of Double Occurrence Words by Pattern Recurrence Index"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/arxiv_2612_00880.tex"
+    relationship: "other"
+    note: "Original complete proofs of Conjecture 6.1 (a_{n, 2} = (7 / 3) n^3 - 6 n^2 - (7 / 3) n + 10 for all n >= 3, with rational ordinary generating function x^2 + 2 x^3 (6 + 3 x - 2 x^2) / (1 - x)^4) and the Section 7 fixed-index sharp eventual-polynomiality theorem (exact degree 3r - 3 and threshold n >= 3r - 1 for every r >= 1) via unique bond-free ternary-signed block factorization, oriented twin-cloning invariance, and the two-seam boundary injection k <= 3r - 2, formalized in Lean 4 with companion AMS LaTeX paper (paper/arxiv_2612_00880.tex, paper/arxiv_2612_00880.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Pattern Recurrence Indices of Double Occurrence Words"
+    authors:
+      - "Tristan Cohen-Rider"
+      - "Manda Riehl"
+      - "Kaelin Wang Hu"
+    id: "https://arxiv.org/abs/2612.00880"
+    type: "paper"
+    location: "arXiv:2612.00880v1 (December 1, 2026)"
+    relationship: "background"
+    note: "Proves maximal-reduction optimality for the pattern recurrence index of double occurrence words, computes exact counts for sizes 2 <= n <= 9, formulates Conjecture 6.1 (equation (2)) for a_{n, 2} across all n >= 3, and poses the fixed-index polynomial enumeration problem for arbitrary r in Section 7."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Insertions yielding equivalent double occurrence words"
+    authors:
+      - "D. A. Cruz"
+      - "M. M. Ferrari"
+      - "N. Jonoska"
+      - "L. Nabergall"
+      - "M. Saito"
+    type: "paper"
+    location: "Fundamenta Informaticae 171 (2020), no. 1-4, 113-132 (doi:10.3233/FI-2020-1875; arXiv:1811.11739)"
+    relationship: "background"
+    note: "Studies repeat and return word insertions yielding relabeling-equivalent leximin double occurrence words."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Patterns and distances in words related to DNA rearrangement"
+    authors:
+      - "N. Jonoska"
+      - "L. Nabergall"
+      - "M. Saito"
+    type: "paper"
+    location: "Fundamenta Informaticae 154 (2017), no. 1-4, 225-238 (doi:10.3233/FI-2017-1563)"
+    relationship: "background"
+    note: "Develops the reduction framework for repeat and return patterns in double occurrence words modeling scrambled ciliate DNA rearrangement."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing combinatorial normal-form and proof discovery, self-contained Lean 4 formalization over Mathlib, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Conjecture 6.1 (equation (2)) and Section 7 of Cohen-Rider, Riehl, and Wang Hu (arXiv:2612.00880v1, December 1, 2026); formalized directly over twenty Mathlib imports without sorry, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the bond-free ternary-signed block factorization, oriented twin-cloning invariance, two-seam boundary bound k <= 3r - 2, (3r - 2)-block separated-chord family, and 275-template index-2 classification, wrote Arxiv261200880.lean, and prepared paper/arxiv_2612_00880.tex."
+
+fidelity:
+  divergences: >-
+    None. A size-n double occurrence word is encoded as a list w : List (Fin n)
+    in which every symbol in Fin n has multiplicity 2 (canonically order-isomorphic
+    to {1, ..., n}); IsLeximin requires w <= w.map sigma in lexicographic order
+    for every permutation sigma : Equiv.Perm (Fin n); Reduces allows arbitrary
+    nonempty repeat (u ++ p ++ v ++ p ++ z -> u ++ v ++ z) and return
+    (u ++ p ++ v ++ p.reverse ++ z -> u ++ v ++ z) reductions; and
+    patternRecurrenceIndex w is sInf {t : Nat | ReducesIn t w []}, whose
+    finiteness gives the exact minimum reduction length to the empty word.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel across all eighteen aligned theorems and via comparator across all twelve standalone Challenge.lean theorems (zero sorry, zero native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent exhaustive enumeration of pattern recurrence indices for all 11,520 leximin DOWs of sizes 0 <= n <= 6 and all 19 skeletons and 275 bond-free ternary-signed templates of index 2 across sizes 1 <= k <= 5, and programmatic declaration-level alignment and citation verification against paper/arxiv_2612_00880.tex."
+
+alignment:
+  namespace: "Arxiv261200880"
+  statements:
+    - source: "Proposition 2.5 (paper/arxiv_2612_00880.tex); maximal-reduction optimality (Cohen-Rider-Riehl-Wang Hu, arXiv:2612.00880, Theorem 3.3)"
+      lean: "Arxiv261200880.maximal_reduction_optimal"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves that every general DOW admits a maximal reduction sequence to [] of length patternRecurrenceIndex w."
+    - source: "Theorem 2.6(1) (paper/arxiv_2612_00880.tex); co-oriented twin-cloning invariance"
+      lean: "Arxiv261200880.pi_clonePlus"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves patternRecurrenceIndex (clonePlus x y z a b) = patternRecurrenceIndex (x ++ [a, b] ++ y ++ [a, b] ++ z) for distinct a, b in a general DOW."
+    - source: "Theorem 2.6(2) (paper/arxiv_2612_00880.tex); anti-oriented twin-cloning invariance"
+      lean: "Arxiv261200880.pi_cloneMinus"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves patternRecurrenceIndex (cloneMinus x y z a b) = patternRecurrenceIndex (x ++ [a, b] ++ y ++ [b, a] ++ z) for distinct a, b in a general DOW."
+    - source: "Theorem 1.2 (paper/arxiv_2612_00880.tex); scale invariance of patternRecurrenceIndex under oriented block inflation"
+      lean: "Arxiv261200880.patternRecurrenceIndex_inflate"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves patternRecurrenceIndex (inflate S eps ell) = templatePI S eps for every DOW S, sign vector eps, and admissible length tuple ell (accompanying the global bijection leximin_factorization_equiv)."
+    - source: "Proposition 3.5 (paper/arxiv_2612_00880.tex); block-deletion recurrence for bond-free ternary-signed templates"
+      lean: "Arxiv261200880.templatePI_eq_succ_min"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves templatePI t.S t.eps = 1 + min_{a : Fin k} patternRecurrenceIndex (deleteBlock t.S t.eps a) for every bond-free template t of size k >= 1."
+    - source: "Theorem 1.3(1) and Theorem 4.1 (paper/arxiv_2612_00880.tex); sharp two-seam template-size bound k <= 3r - 2"
+      lean: "Arxiv261200880.template_size_le"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves k <= 3 * r - 2 for every bond-free ternary-signed template of size k and pattern recurrence index r >= 1."
+    - source: "Theorem 1.3(2) (paper/arxiv_2612_00880.tex); exact master binomial formula for a_{n, r}"
+      lean: "Arxiv261200880.countLeximinWithPI_eq_sum"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Expresses countLeximinWithPI n r for all n >= 0 and r >= 1 as a finite sum over 1 <= k <= 3 * r - 2 and 0 <= m <= k weighted by templateCount r k m."
+    - source: "Theorem 1.3(3) (paper/arxiv_2612_00880.tex); polynomial evaluation (a_{n, r} : Q) = (piPoly r).eval n for n >= 3r - 1"
+      lean: "Arxiv261200880.countLeximinWithPI_eq_piPoly"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves (countLeximinWithPI n r : Q) = (piPoly r).eval (n : Q) for every r >= 1 and every n >= 3 * r - 1."
+    - source: "Theorem 1.3(3) and Proposition 4.3 (paper/arxiv_2612_00880.tex); extremal full-flexibility (3r - 2)-block template family"
+      lean: "Arxiv261200880.two_pow_le_top_templateCount"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves 2 ^ (r - 1) <= templateCount r (3 * r - 2) (3 * r - 2) for every r >= 1 via separated-chord templates."
+    - source: "Theorem 1.3(3) (paper/arxiv_2612_00880.tex); resolution of Section 7 fixed-index eventual-polynomiality problem for all r >= 1"
+      lean: "Arxiv261200880.eventually_polynomial_countLeximinWithPI"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves existence and uniqueness of P in Q[X] with (countLeximinWithPI n r : Q) = P.eval n for all n >= 3 * r - 1, natDegree P = 3 * r - 3, and leadingCoeff P >= 2 ^ (r - 1) / (3 * r - 3)! > 0."
+    - source: "Corollary 4.5 (paper/arxiv_2612_00880.tex); exact index-1 enumeration a_{n, 1}"
+      lean: "Arxiv261200880.countLeximinWithPI_one"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves countLeximinWithPI 0 1 = 0, countLeximinWithPI 1 1 = 1, and countLeximinWithPI n 1 = 2 for every n >= 2."
+    - source: "Lemma 5.1 (paper/arxiv_2612_00880.tex); skeleton-level criterion for index-2 bond-free templates"
+      lean: "Arxiv261200880.templatePI_eq_two_iff"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves templatePI t.S t.eps = 2 iff there exists j : Fin k with deletesToPI1 t.S t.eps j for every bond-free template t of size k >= 2."
+    - source: "Theorem 1.4 and equation (5.1) (paper/arxiv_2612_00880.tex); explicit 275-template binomial decomposition of a_{n, 2}"
+      lean: "Arxiv261200880.countLeximinWithPI_two_binomial"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves the exact all-n decomposition of countLeximinWithPI n 2 from (c^{(2)}_{k, m}) = (1, 8, 10), (4, 32, 56, 28), and (4, 24, 50, 44, 14) for k = 2, 3, 4."
+    - source: "Theorem 1.4(1) (paper/arxiv_2612_00880.tex); sub-threshold values a_{0, 2} = 0, a_{1, 2} = 0, a_{2, 2} = 1"
+      lean: "Arxiv261200880.countLeximinWithPI_two_small"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves countLeximinWithPI 0 2 = 0, countLeximinWithPI 1 2 = 0, and countLeximinWithPI 2 2 = 1."
+    - source: "Theorem 1.4(1) (paper/arxiv_2612_00880.tex); affirmative resolution of Conjecture 6.1 (equation (2)) of Cohen-Rider-Riehl-Wang Hu (arXiv:2612.00880)"
+      lean: "Arxiv261200880.arxiv_2612_00880"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves (countLeximinWithPI n 2 : Q) = (7 / 3) * n ^ 3 - 6 * n ^ 2 - (7 / 3) * n + 10 for every integer n >= 3."
+    - source: "Theorem 1.4(1) (paper/arxiv_2612_00880.tex); cleared-denominator natural-number identity for a_{n, 2}"
+      lean: "Arxiv261200880.countLeximinWithPI_two_mul_three"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves 3 * countLeximinWithPI n 2 + 18 * n ^ 2 + 7 * n = 7 * n ^ 3 + 30 for every n >= 3."
+    - source: "Theorem 1.4(1) (paper/arxiv_2612_00880.tex); closed-form identification of P_2 = piPoly 2"
+      lean: "Arxiv261200880.piPoly_two_eq"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves piPoly 2 = (7 / 3) X^3 - 6 X^2 - (7 / 3) X + 10 in Q[X]."
+    - source: "Theorem 1.4(2) and Proposition 5.6 (paper/arxiv_2612_00880.tex); exact rational ordinary generating function partial-sum identity for a_{n, 2}"
+      lean: "Arxiv261200880.countLeximinWithPI_two_genfun"
+      module: "Arxiv261200880"
+      status: "proved"
+      note: "Proves the exact partial-sum remainder identity for sum_{n < N} a_{n, 2} x^n against x^2 + 2 x^3 (6 + 3 x - 2 x^2) / (1 - x)^4 for all x != 1 in Q and N >= 3."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Conjecture 6.1 and the fixed-index enumeration question were formulated by Tristan Cohen-Rider, Manda Riehl, and Kaelin Wang Hu (arXiv:2612.00880, 2026)."
